@@ -87,7 +87,7 @@ const chapters = (novelId: number): Chapter[] =>
 
 const novelView = (id: number): NovelView => {
   const novel = library.find((n) => n.id === id) ?? library[0];
-  return { novel, chapters: chapters(novel.id), categoryIds: [], source: null, downloaded: [], sourceName: "Royal Road" };
+  return { novel, chapters: chapters(novel.id), categoryIds: [], source: null, downloaded: [], sourceName: "Royal Road", lastReadChapterId: novel.id * 1000 + 21 };
 };
 
 const paragraphs = Array.from(

@@ -81,6 +81,8 @@ export interface NovelView {
   source: SourceInfo | null;
   downloaded: number[];
   sourceName: string | null;
+  /** The chapter opened most recently; the chapter list scrolls to it. */
+  lastReadChapterId: number | null;
 }
 
 export interface QueueItem { chapterId: number; novelId: number; chapterName: string; novelTitle: string }

@@ -633,6 +633,19 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The novel's most recently opened chapter (from history), if any.
+    pub fn last_read_chapter(&self, novel_id: i64) -> Result<Option<i64>> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT h.chapter_id FROM history h JOIN chapters c ON c.id = h.chapter_id
+                 WHERE c.novel_id = ?1 ORDER BY h.last_read DESC LIMIT 1",
+                [novel_id],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
     pub fn remove_history(&self, novel_id: i64) -> Result<()> {
         self.conn().execute(
             "DELETE FROM history WHERE chapter_id IN (SELECT id FROM chapters WHERE novel_id = ?1)",

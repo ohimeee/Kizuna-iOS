@@ -3,14 +3,17 @@
 // row's link doesn't open.
 import type { Action } from "svelte/action";
 
-const HOLD_MS = 450;
-const MOVE_TOLERANCE = 10;
+const HOLD_MS = 400;
+const MOVE_TOLERANCE = 12;
+/** How long after a long-press its trailing click is still swallowed. */
+const SWALLOW_MS = 700;
 
 export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
   let fire = handler;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let start = { x: 0, y: 0 };
   let fired = false;
+  let swallowUntil = 0;
 
   const cancel = () => {
     if (timer) clearTimeout(timer);
@@ -24,17 +27,30 @@ export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
     timer = setTimeout(() => {
       timer = null;
       fired = true;
+      swallowUntil = Date.now() + SWALLOW_MS;
       fire();
     }, HOLD_MS);
   };
   const move = (e: PointerEvent) => {
     if (timer && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE) cancel();
   };
+  // The click after a long-press must not reach the row: it would toggle the chapter that was
+  // just selected straight back off. iOS sometimes skips that click and sometimes sends it late,
+  // so it is stopped at touchend and, failing that, swallowed for a short while by time.
   const click = (e: MouseEvent) => {
-    if (!fired) return;
+    if (!fired && Date.now() > swallowUntil) return;
     fired = false;
+    swallowUntil = 0;
     e.preventDefault();
     e.stopImmediatePropagation();
+  };
+  const touchend = (e: TouchEvent) => {
+    cancel();
+    if (fired) {
+      e.preventDefault();
+      fired = false;
+      swallowUntil = Date.now() + SWALLOW_MS;
+    }
   };
   // iOS shows its own link preview/menu on a long hold; the hold is ours here.
   const contextmenu = (e: Event) => {
@@ -48,6 +64,7 @@ export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
   node.addEventListener("pointercancel", cancel);
   node.addEventListener("click", click, true);
   node.addEventListener("contextmenu", contextmenu);
+  node.addEventListener("touchend", touchend, { passive: false });
   return {
     update(h) {
       fire = h;
@@ -60,6 +77,7 @@ export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
       node.removeEventListener("pointercancel", cancel);
       node.removeEventListener("click", click, true);
       node.removeEventListener("contextmenu", contextmenu);
+      node.removeEventListener("touchend", touchend);
     },
   };
 };

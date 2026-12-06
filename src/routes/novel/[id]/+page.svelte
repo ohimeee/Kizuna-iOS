@@ -13,7 +13,7 @@
   import { toast } from "$lib/components/Toasts.svelte";
   import { formatDate } from "$lib/format";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { untrack } from "svelte";
+  import { tick, untrack } from "svelte";
   import { downloads } from "$lib/downloads.svelte";
   import { isIOS } from "$lib/platform";
   import { webUrl } from "$lib/webUrl";
@@ -35,6 +35,17 @@
   let filter = $state<"all" | "unread" | "bookmarked">("all");
   let selected = $state<Set<number>>(new Set());
   let lastClicked: number | null = null;
+  /** Selection mode: entered by a long-press or the Select button; then a tap toggles a chapter. */
+  let selectMode = $state(false);
+  const selecting = $derived(selectMode || selected.size > 0);
+  function clearSelection() {
+    selected = new Set();
+    selectMode = false;
+  }
+  let rangeDialog = $state(false);
+  let rangeText = $state("");
+  let rangeError = $state("");
+  let chapterList = $state<HTMLUListElement | null>(null);
 
   let categories = $state<Category[]>([]);
   let catDialog = $state(false);
@@ -55,7 +66,7 @@
     const todo = ids.filter((i) => !downloaded.has(i));
     if (!todo.length) return toast("Already downloaded");
     await api.downloadsEnqueue(todo);
-    selected = new Set();
+    clearSelection();
     showDlMenu = false;
     toast(`Downloading ${todo.length} chapter${todo.length === 1 ? "" : "s"}`);
   }
@@ -67,7 +78,7 @@
     const next = new Set(downloaded);
     for (const i of have) next.delete(i);
     downloaded = next;
-    selected = new Set();
+    clearSelection();
   }
 
   function downloadNext(n: number | "unread" | "all") {
@@ -85,13 +96,25 @@
   async function load(novelId: number) {
     error = null;
     view = null;
-    selected = new Set();
+    clearSelection();
     try {
       view = await api.novelGet(novelId);
       if (!view.novel.initialized || view.chapters.length === 0) await refresh();
+      if (novelId === id) await scrollToCurrent();
     } catch (e) {
       error = errorText(e);
     }
+  }
+
+  /** Brings the chapter the reader was on into view (opening from the library or coming back
+   *  from the reader), instead of always starting at chapter 1. */
+  async function scrollToCurrent() {
+    if (!view) return;
+    const target = view.lastReadChapterId ?? (anyRead ? nextChapter?.id : null);
+    if (target == null) return;
+    await tick();
+    const row = chapterList?.querySelector<HTMLElement>(`li[data-ch="${target}"]`);
+    row?.scrollIntoView({ block: "center", behavior: "instant" });
   }
 
   // Why the chapter list is empty, when a refresh failed (e.g. a licensed MangaDex title).
@@ -155,7 +178,7 @@
     // Shift+click starts a selection too (like File Explorer): with nothing selected it selects
     // that chapter as the anchor; the next Shift+click selects everything between the two.
     // Without this a Shift+click fell through to the link and opened the chapter.
-    if (e.ctrlKey || e.metaKey || e.shiftKey || selected.size > 0) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || selecting) {
       e.preventDefault();
       const next = new Set(selected);
       const ids = shown.map((x) => x.id);
@@ -175,6 +198,7 @@
     const next = new Set(selected);
     next.add(c.id);
     selected = next;
+    selectMode = true;
     lastClicked = c.id;
     haptics.selection();
   }
@@ -183,14 +207,14 @@
     if (!view) return;
     await api.chaptersSetRead(ids, read);
     for (const c of view.chapters) if (ids.includes(c.id)) { c.read = read; c.progress = read ? 100 : 0; if (!read) c.lastParagraph = 0; }
-    selected = new Set();
+    clearSelection();
   }
 
   async function setBookmark(ids: number[], bookmark: boolean) {
     if (!view) return;
     await api.chaptersSetBookmark(ids, bookmark);
     for (const c of view.chapters) if (ids.includes(c.id)) c.bookmark = bookmark;
-    selected = new Set();
+    clearSelection();
   }
 
   async function markPreviousRead(c: Chapter) {
@@ -202,13 +226,57 @@
   const selectedList = $derived(view?.chapters.filter((c) => selected.has(c.id)) ?? []);
 
   function onKey(e: KeyboardEvent) {
-    if (e.key === "Escape" && selected.size) selected = new Set();
+    if (e.key === "Escape" && selecting && !rangeDialog) clearSelection();
     // e.code, not e.key: with Caps Lock on (or Shift held) e.key is "A", which fell through to
     // the browser's select-all-text
     if ((e.ctrlKey || e.metaKey) && e.code === "KeyA" && (e.target as HTMLElement).tagName !== "INPUT") {
       e.preventDefault();
-      selected = new Set(shown.map((c) => c.id));
+      selectAll();
     }
+  }
+
+  function selectAll() {
+    const ids = shown.map((c) => c.id);
+    // A second press with everything already selected clears it, like the Android app.
+    selected = ids.length && ids.every((i) => selected.has(i)) ? new Set() : new Set(ids);
+    selectMode = true;
+    haptics.selection();
+  }
+
+  function openRange() {
+    rangeText = "";
+    rangeError = "";
+    rangeDialog = true;
+  }
+
+  /** "30-55", "7" or "1-5, 9, 12-14": chapter numbers (the position in the list when a
+   *  chapter has no number). Adds to what is already selected. */
+  function applyRange() {
+    if (!view) return;
+    const parts = rangeText.replace(/\s*[-–]\s*/g, "-").split(/[,\s]+/).filter(Boolean);
+    const spans: [number, number][] = [];
+    for (const p of parts) {
+      const m = p.match(/^(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$/);
+      if (!m) return (rangeError = `Can't read "${p}". Type it like 30-55.`);
+      const a = Number(m[1]), b = m[2] ? Number(m[2]) : a;
+      spans.push([Math.min(a, b), Math.max(a, b)]);
+    }
+    if (!spans.length) return (rangeError = "Type a range like 30-55.");
+    const inShown = new Set(shown.map((c) => c.id));
+    const next = new Set(selected);
+    let added = 0;
+    view.chapters.forEach((c, i) => {
+      const num = c.chapterNumber > 0 ? c.chapterNumber : i + 1;
+      if (inShown.has(c.id) && spans.some(([a, b]) => num >= a && num <= b) && !next.has(c.id)) {
+        next.add(c.id);
+        added++;
+      }
+    });
+    if (!added) return (rangeError = "No chapters in that range.");
+    selected = next;
+    selectMode = true;
+    rangeDialog = false;
+    haptics.selection();
   }
 </script>
 
@@ -216,18 +284,14 @@
 
 <div class="screen">
   <header class="top-bar">
-    <button class="icon-btn" title="Back" onclick={() => history.back()}><Icon name="arrow_back" /></button>
-    {#if selected.size}
+    {#if selecting}
+      <button class="icon-btn" title="Clear selection" onclick={clearSelection}><Icon name="close" /></button>
       <h1>{selected.size} selected</h1>
-      <button class="icon-btn" title="Download" onclick={() => download([...selected])}><Icon name="download" /></button>
-      {#if selectedList.some((c) => downloaded.has(c.id))}
-        <button class="icon-btn" title="Delete downloads" onclick={() => deleteDownloads([...selected])}><Icon name="delete" /></button>
-      {/if}
-      <button class="icon-btn" title="Bookmark" onclick={() => setBookmark([...selected], !selectedList.every((c) => c.bookmark))}><Icon name="bookmark" /></button>
-      <button class="icon-btn" title="Mark as read" onclick={() => setRead([...selected], true)}><Icon name="done_all" /></button>
-      <button class="icon-btn" title="Mark as unread" onclick={() => setRead([...selected], false)}><Icon name="remove_done" /></button>
-      <button class="icon-btn" title="Clear selection" onclick={() => (selected = new Set())}><Icon name="close" /></button>
+      <button class="icon-btn" title="Select all" onclick={selectAll}><Icon name="select_all" /></button>
+      <button class="icon-btn" title="Select range (e.g. 30-55)" onclick={openRange}><Icon name="format_list_bulleted" /></button>
+      <div class="sel-actions top">{@render selActions()}</div>
     {:else}
+      <button class="icon-btn" title="Back" onclick={() => history.back()}><Icon name="arrow_back" /></button>
       <span style="flex: 1"></span>
       {#if view}
         <div class="menu-wrap">
@@ -308,6 +372,9 @@
           <button class="chip" class:selected={filter !== "all"} onclick={() => (filter = filter === "all" ? "unread" : filter === "unread" ? "bookmarked" : "all")}>
             <Icon name="filter_list" size={18} />{filter === "all" ? "All" : filter === "unread" ? "Unread" : "Bookmarked"}
           </button>
+          {#if !selecting}
+            <button class="icon-btn" title="Select chapters" onclick={() => { selectMode = true; haptics.selection(); }}><Icon name="check_circle" /></button>
+          {/if}
           <button class="icon-btn" title={sortDesc ? "Newest first" : "Oldest first"} onclick={() => (sortDesc = !sortDesc)}>
             <Icon name={sortDesc ? "arrow_downward" : "arrow_upward"} />
           </button>
@@ -323,10 +390,10 @@
           {:else if shown.length === 0}
             <div class="empty"><div>{view.chapters.length === 0 && refreshError ? refreshError : "No chapters"}</div></div>
           {/if}
-          <ul>
+          <ul bind:this={chapterList}>
             {#each shown as c (c.id)}
               {@const dl = downloads.status[c.id]}
-              <li class:read={c.read} class:sel={selected.has(c.id)}>
+              <li data-ch={c.id} class:read={c.read} class:sel={selected.has(c.id)} class:selecting>
                 <a class="row" href={readerHref(view.novel.kind, c.id)} onclick={(e) => onRowClick(e, c)} use:longpress={() => startSelection(c)}>
                   <div class="text">
                     <div class="body-medium name">
@@ -374,7 +441,34 @@
       </section>
     </div>
   {/if}
+  {#if selecting}
+    <div class="sel-actions bottom">{@render selActions()}</div>
+  {/if}
 </div>
+
+{#snippet selActions()}
+  {@const none = selected.size === 0}
+  <button class="icon-btn" title="Download" disabled={none} onclick={() => download([...selected])}><Icon name="download" /></button>
+  {#if selectedList.some((c) => downloaded.has(c.id))}
+    <button class="icon-btn" title="Delete downloads" onclick={() => deleteDownloads([...selected])}><Icon name="delete" /></button>
+  {/if}
+  <button class="icon-btn" title="Bookmark" disabled={none} onclick={() => setBookmark([...selected], !selectedList.every((c) => c.bookmark))}><Icon name="bookmark" /></button>
+  <button class="icon-btn" title="Mark as read" disabled={none} onclick={() => setRead([...selected], true)}><Icon name="done_all" /></button>
+  <button class="icon-btn" title="Mark as unread" disabled={none} onclick={() => setRead([...selected], false)}><Icon name="remove_done" /></button>
+{/snippet}
+
+<Dialog bind:open={rangeDialog} title="Select range" width={340}>
+  <form id="range-form" onsubmit={(e) => { e.preventDefault(); applyRange(); }}>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input class="range-input" bind:value={rangeText} placeholder="30-55" autocomplete="off" autofocus
+      oninput={() => (rangeError = "")} />
+  </form>
+  <div class="body-small range-help" class:err={rangeError}>{rangeError || "Chapter numbers, e.g. 30-55 or 1-10, 15"}</div>
+  {#snippet actions()}
+    <button class="btn text" onclick={() => (rangeDialog = false)}>Cancel</button>
+    <button class="btn" type="submit" form="range-form">Select</button>
+  {/snippet}
+</Dialog>
 
 <Dialog bind:open={catDialog} title="Set categories">
   {#each categories as c (c.id)}
@@ -499,7 +593,7 @@
     align-items: center;
     border-radius: var(--radius-m);
   }
-  li:hover { background: color-mix(in srgb, var(--on-surface) 6%, transparent); }
+  @media (hover: hover) { li:hover { background: color-mix(in srgb, var(--on-surface) 6%, transparent); } }
   li.sel { background: var(--secondary-container); }
   li.read .text { opacity: 0.45; }
   .row {
@@ -522,7 +616,34 @@
     display: none;
     padding-right: 4px;
   }
-  li:hover .row-actions { display: flex; }
+  /* Touch has no hover: WebKit keeps :hover on the last tapped row, which squashed the title. */
+  @media (hover: hover) { li:not(.selecting):hover .row-actions { display: flex; } }
+  .sel-actions { display: flex; align-items: center; }
+  .sel-actions.bottom { display: none; }
+  /* Phones: the actions move to a bar at the bottom, where the thumb is (like the Android app). */
+  @media (max-width: 600px) {
+    .sel-actions.top { display: none; }
+    .sel-actions.bottom {
+      display: flex;
+      justify-content: space-around;
+      padding: 4px 8px;
+      border-top: 1px solid var(--outline-variant);
+      background: var(--surface-container-high);
+    }
+  }
+  .range-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 18px; /* 16 px or more, or iOS zooms the page when the field gets focus */
+    border-radius: var(--radius-s);
+    border: 1px solid var(--outline);
+    background: transparent;
+    color: var(--on-surface);
+  }
+  .range-help { margin-top: 8px; min-height: 1.4em; color: var(--on-surface-variant); }
+  .range-help.err { color: var(--error); }
   .hint {
     display: flex;
     flex-wrap: wrap;

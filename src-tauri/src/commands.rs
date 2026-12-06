@@ -157,6 +157,8 @@ pub struct NovelView {
     downloaded: Vec<i64>,
     /// Display name of the source (novel plugin or manga extension).
     source_name: Option<String>,
+    /// The chapter opened most recently; the chapter list scrolls to it.
+    last_read_chapter_id: Option<i64>,
 }
 
 /// The source is an installed JS plugin (novel or manga), not a Mihon extension.
@@ -183,6 +185,7 @@ fn novel_view(s: &AppState, id: i64) -> anyhow::Result<NovelView> {
     Ok(NovelView {
         chapters: s.db.chapters(id)?,
         category_ids: s.db.novel_categories(id)?,
+        last_read_chapter_id: s.db.last_read_chapter(id)?,
         downloaded: s.downloads.downloaded(&s.db, id),
         novel,
         source,
