@@ -5,6 +5,7 @@ pub mod engine;
 pub mod host;
 pub mod images;
 pub mod page_lists;
+pub mod panels;
 
 use std::path::{Path, PathBuf};
 

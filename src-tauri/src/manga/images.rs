@@ -84,9 +84,15 @@ fn serve(
         let mime = sniff(&bytes);
         return Ok((bytes, mime));
     }
+    // `&d=1`: the reader's dark "Panel background" (panels.rs).
+    let dark = parsed.query_pairs().any(|(k, v)| k == "d" && v == "1");
     // A downloaded page: `?l=<chapter id>/<file>`, only ever a page of a downloaded chapter.
     if let Some((_, l)) = parsed.query_pairs().find(|(k, _)| k == "l") {
         let bytes = downloads.page_bytes(db, &l).ok_or_else(|| anyhow!("bad local page {l}"))?;
+        // The size too: a chapter downloaded again can bring other pictures under the same name.
+        if dark && let Some(out) = dark_gaps(&bytes, &cache_path(cache_dir, "dark", &format!("{l}|{}", bytes.len()))) {
+            return Ok((out, "image/jpeg"));
+        }
         let mime = sniff(&bytes);
         return Ok((bytes, mime));
     }
@@ -117,8 +123,48 @@ fn serve(
         return Ok((bytes, "image/jpeg"));
     }
     let bytes = std::fs::read(&path)?;
+    if dark && let Some(out) = dark_gaps(&bytes, &path) {
+        return Ok((out, "image/jpeg"));
+    }
     let mime = sniff(&bytes);
     Ok((bytes, mime))
+}
+
+/// A page with its panel gaps turned dark, kept next to `original` in the image cache as `.dark`.
+/// None when the page stays as it is: no gaps (remembered as an empty file), or a picture that can't
+/// be read here (AVIF, JPEG XL) or moves (GIF).
+fn dark_gaps(bytes: &[u8], original: &Path) -> Option<Vec<u8>> {
+    if !matches!(sniff(bytes), "image/jpeg" | "image/png" | "image/webp") {
+        return None;
+    }
+    let mut kept = original.as_os_str().to_os_string();
+    kept.push(".dark");
+    let kept = PathBuf::from(kept);
+    // One page at a time: a long webtoon page takes some 100 MB while it's worked on.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let read = || std::fs::read(&kept).ok();
+    let out = match read() {
+        Some(out) => out,
+        None => {
+            let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+            match read() {
+                Some(out) => out,
+                None => {
+                    let mut page = image::load_from_memory(bytes).ok()?.into_rgb8();
+                    let mut out = Vec::new();
+                    if super::panels::darken(&mut page) {
+                        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 92).encode_image(&page).ok()?;
+                    }
+                    let tmp = kept.with_extension("dark-part");
+                    if kept.parent().is_some_and(|dir| std::fs::create_dir_all(dir).is_ok()) && std::fs::write(&tmp, &out).is_ok() {
+                        let _ = std::fs::rename(&tmp, &kept);
+                    }
+                    out
+                }
+            }
+        }
+    };
+    (!out.is_empty()).then_some(out)
 }
 
 fn cache_path(cache_dir: &Path, source: &str, image: &str) -> PathBuf {
@@ -356,6 +402,28 @@ mod tests {
         image::RgbImage::new(200, 300).save_with_format(&small, image::ImageFormat::Png).unwrap();
         assert!(super::thumbnail(&small).is_none());
         assert!(super::thumbnail(&dir.join("missing")).is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn dark_gaps_are_made_once_and_remembered() {
+        let dir = std::env::temp_dir().join(format!("kizuna-dark-{}", std::process::id()));
+        let png = |img: image::RgbImage| {
+            let mut out = std::io::Cursor::new(Vec::new());
+            img.write_to(&mut out, image::ImageFormat::Png).unwrap();
+            out.into_inner()
+        };
+        let page = png(image::RgbImage::from_pixel(200, 100, image::Rgb([255; 3])));
+        let out = super::dark_gaps(&page, &dir.join("a")).expect("a white page has gaps");
+        assert_eq!(sniff(&out), "image/jpeg");
+        assert!(image::load_from_memory(&out).unwrap().into_rgb8().get_pixel(50, 50).0[0] < 30);
+        std::fs::write(dir.join("a.dark"), b"kept").unwrap();
+        assert_eq!(super::dark_gaps(&page, &dir.join("a")).unwrap(), b"kept");
+
+        let art = png(image::RgbImage::from_pixel(200, 100, image::Rgb([20, 90, 160])));
+        assert!(super::dark_gaps(&art, &dir.join("b")).is_none());
+        assert_eq!(std::fs::metadata(dir.join("b.dark")).unwrap().len(), 0, "remembered as unchanged");
+        assert!(super::dark_gaps(b"GIF89a", &dir.join("c")).is_none());
         let _ = std::fs::remove_dir_all(dir);
     }
 
