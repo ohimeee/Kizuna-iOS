@@ -1,0 +1,280 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Angels",
+    "value": "angels"
+   },
+   {
+    "label": "BDSM",
+    "value": "bdsm"
+   },
+   {
+    "label": "Büyü",
+    "value": "buyu"
+   },
+   {
+    "label": "Büyükler için",
+    "value": "buyukler-icin"
+   },
+   {
+    "label": "Chemosh Special",
+    "value": "chemosh-special"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Cooking",
+    "value": "cooking"
+   },
+   {
+    "label": "Creative Commons",
+    "value": "creative-commons"
+   },
+   {
+    "label": "Crime",
+    "value": "crime"
+   },
+   {
+    "label": "Demons",
+    "value": "demons"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Evlatlık Kız",
+    "value": "evlatlik-kiz"
+   },
+   {
+    "label": "Fantastik",
+    "value": "fantastik"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Fantezi",
+    "value": "fantezi"
+   },
+   {
+    "label": "Femdom",
+    "value": "femdom"
+   },
+   {
+    "label": "Final",
+    "value": "final"
+   },
+   {
+    "label": "First Love",
+    "value": "first-love"
+   },
+   {
+    "label": "Full Color",
+    "value": "full-color"
+   },
+   {
+    "label": "Gore",
+    "value": "gore"
+   },
+   {
+    "label": "Güncel",
+    "value": "guncel"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Hentai",
+    "value": "hentai"
+   },
+   {
+    "label": "Heterosexual",
+    "value": "heterosexual"
+   },
+   {
+    "label": "Historical",
+    "value": "historical"
+   },
+   {
+    "label": "İsekai",
+    "value": "isekai"
+   },
+   {
+    "label": "İşkence",
+    "value": "iskence"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Long Strip",
+    "value": "long-strip"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Mature",
+    "value": "mature"
+   },
+   {
+    "label": "Ofis",
+    "value": "ofis"
+   },
+   {
+    "label": "Oyun",
+    "value": "oyun"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Romantik",
+    "value": "romantik"
+   },
+   {
+    "label": "Sansürsüz",
+    "value": "sansursuz"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Stalker",
+    "value": "stalker"
+   },
+   {
+    "label": "Sultan",
+    "value": "sultan"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "Tarih",
+    "value": "tarih"
+   },
+   {
+    "label": "Urban",
+    "value": "urban"
+   },
+   {
+    "label": "Üvey Kardeş",
+    "value": "uvey-kardes"
+   },
+   {
+    "label": "Vampires",
+    "value": "vampires"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon"
+   },
+   {
+    "label": "Webtoons",
+    "value": "webtoons"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "any": "All",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "any": "Relevance",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

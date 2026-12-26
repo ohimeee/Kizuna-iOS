@@ -1,0 +1,77 @@
+[
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "param": "adult",
+  "any": "All",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

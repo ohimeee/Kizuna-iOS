@@ -1,0 +1,278 @@
+[
+ {
+  "id": "genre",
+  "name": "Tür",
+  "param": "genre[]",
+  "any": "Tümü",
+  "options": [
+   {
+    "label": "Ajan",
+    "value": "73"
+   },
+   {
+    "label": "Aksiyon",
+    "value": "48"
+   },
+   {
+    "label": "Azizeli Seri",
+    "value": "66"
+   },
+   {
+    "label": "Bırakılan Seriler",
+    "value": "47"
+   },
+   {
+    "label": "Black Flag",
+    "value": "56"
+   },
+   {
+    "label": "Büyü",
+    "value": "36"
+   },
+   {
+    "label": "CEO",
+    "value": "64"
+   },
+   {
+    "label": "Çıkar Evliliği",
+    "value": "57"
+   },
+   {
+    "label": "Çocuklu Seri",
+    "value": "22"
+   },
+   {
+    "label": "Çocukluk Aşkı",
+    "value": "37"
+   },
+   {
+    "label": "Devam Eden Seriler",
+    "value": "63"
+   },
+   {
+    "label": "Dizi",
+    "value": "69"
+   },
+   {
+    "label": "Dram",
+    "value": "23"
+   },
+   {
+    "label": "Düşmandan Aşka",
+    "value": "49"
+   },
+   {
+    "label": "Entrika",
+    "value": "38"
+   },
+   {
+    "label": "Fantastik",
+    "value": "31"
+   },
+   {
+    "label": "Fantezi",
+    "value": "32"
+   },
+   {
+    "label": "Gerilim",
+    "value": "33"
+   },
+   {
+    "label": "Green Flag",
+    "value": "53"
+   },
+   {
+    "label": "Güçlü Kadın Karakter",
+    "value": "67"
+   },
+   {
+    "label": "Güncel Seri",
+    "value": "34"
+   },
+   {
+    "label": "Harem",
+    "value": "71"
+   },
+   {
+    "label": "Hayvanlı Seri",
+    "value": "61"
+   },
+   {
+    "label": "Hizmetçi",
+    "value": "75"
+   },
+   {
+    "label": "Hüzün",
+    "value": "24"
+   },
+   {
+    "label": "İntikam",
+    "value": "39"
+   },
+   {
+    "label": "Komedi",
+    "value": "25"
+   },
+   {
+    "label": "Korku",
+    "value": "54"
+   },
+   {
+    "label": "Mitolojik",
+    "value": "59"
+   },
+   {
+    "label": "Modern",
+    "value": "26"
+   },
+   {
+    "label": "Nefretten Aşka",
+    "value": "50"
+   },
+   {
+    "label": "Oyun",
+    "value": "55"
+   },
+   {
+    "label": "Peri",
+    "value": "60"
+   },
+   {
+    "label": "Red Flag",
+    "value": "40"
+   },
+   {
+    "label": "Reenkarne",
+    "value": "41"
+   },
+   {
+    "label": "Romantizm",
+    "value": "27"
+   },
+   {
+    "label": "Sahte Sevgili",
+    "value": "62"
+   },
+   {
+    "label": "Şarkıcı",
+    "value": "74"
+   },
+   {
+    "label": "Savaş",
+    "value": "42"
+   },
+   {
+    "label": "Sezon Finali",
+    "value": "28"
+   },
+   {
+    "label": "Soğuk Erkek Başrol",
+    "value": "51"
+   },
+   {
+    "label": "Sözleşmeli Evlilik",
+    "value": "68"
+   },
+   {
+    "label": "Special Seriler",
+    "value": "43"
+   },
+   {
+    "label": "Tamamlanan Seriler",
+    "value": "46"
+   },
+   {
+    "label": "Tarihi",
+    "value": "35"
+   },
+   {
+    "label": "Tek Taraflı Aşk",
+    "value": "65"
+   },
+   {
+    "label": "Trajedi",
+    "value": "52"
+   },
+   {
+    "label": "Yasak Aşk",
+    "value": "58"
+   },
+   {
+    "label": "Yeni Seri",
+    "value": "44"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Durum",
+  "param": "status",
+  "any": "Tümü",
+  "options": [
+   {
+    "label": "Güncel",
+    "value": "current"
+   },
+   {
+    "label": "Tamamlandı",
+    "value": "completed"
+   },
+   {
+    "label": "Sezon Finali",
+    "value": "season_final"
+   },
+   {
+    "label": "Bırakıldı",
+    "value": "dropped"
+   }
+  ]
+ },
+ {
+  "id": "type",
+  "name": "Format",
+  "param": "type",
+  "any": "Tümü",
+  "options": [
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sırala",
+  "param": "order",
+  "any": "Son Güncellenen",
+  "options": [
+   {
+    "label": "Popüler",
+    "value": "popular"
+   },
+   {
+    "label": "Yeni Eklenenler",
+    "value": "added"
+   },
+   {
+    "label": "A-Z",
+    "value": "title"
+   },
+   {
+    "label": "Z-A",
+    "value": "titlereverse"
+   }
+  ]
+ }
+]

@@ -1,0 +1,61 @@
+[
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Em andamento",
+    "value": "on-going"
+   },
+   {
+    "label": "Concluído",
+    "value": "end"
+   },
+   {
+    "label": "Cancelado",
+    "value": "canceled"
+   },
+   {
+    "label": "Em Espera",
+    "value": "on-hold"
+   },
+   {
+    "label": "Em breve",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Ordenar por",
+  "any": "Relevância",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Mais recentes",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Nota",
+    "value": "rating"
+   },
+   {
+    "label": "Mais clicados",
+    "value": "trending"
+   },
+   {
+    "label": "Mais Visualizados",
+    "value": "views"
+   },
+   {
+    "label": "Novo",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

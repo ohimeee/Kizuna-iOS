@@ -1,0 +1,248 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Altro",
+    "value": "altro"
+   },
+   {
+    "label": "Anti eroe",
+    "value": "anti-eroe"
+   },
+   {
+    "label": "Apocalisse",
+    "value": "apocalisse"
+   },
+   {
+    "label": "Avventura",
+    "value": "avventura"
+   },
+   {
+    "label": "Azione",
+    "value": "azione"
+   },
+   {
+    "label": "Comics",
+    "value": "comics"
+   },
+   {
+    "label": "Commedia",
+    "value": "commedia"
+   },
+   {
+    "label": "Cultivation",
+    "value": "cultivation"
+   },
+   {
+    "label": "Drammatico",
+    "value": "drammatico"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Game",
+    "value": "game"
+   },
+   {
+    "label": "Grimdark",
+    "value": "grimdark"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Komik",
+    "value": "komik"
+   },
+   {
+    "label": "Magia",
+    "value": "magia"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "martial-arts"
+   },
+   {
+    "label": "MIstero",
+    "value": "mistero"
+   },
+   {
+    "label": "Murim",
+    "value": "murim"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   },
+   {
+    "label": "OneShot",
+    "value": "oneshot"
+   },
+   {
+    "label": "Poliziesco",
+    "value": "poliziesco"
+   },
+   {
+    "label": "Psicologico",
+    "value": "psicologico"
+   },
+   {
+    "label": "Reincarnazione",
+    "value": "reincarnazione"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Rukomix",
+    "value": "rukomix"
+   },
+   {
+    "label": "School",
+    "value": "school"
+   },
+   {
+    "label": "Sci-Fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Soprannaturale",
+    "value": "soprannaturale"
+   },
+   {
+    "label": "Storico",
+    "value": "storico"
+   },
+   {
+    "label": "Survivor",
+    "value": "survivor"
+   },
+   {
+    "label": "Urban Fantasy",
+    "value": "urban-fantasy"
+   },
+   {
+    "label": "Web Comic",
+    "value": "web-comic"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon"
+   },
+   {
+    "label": "Wuxia",
+    "value": "wuxia"
+   },
+   {
+    "label": "Xianxia",
+    "value": "xianxia"
+   },
+   {
+    "label": "Xuanhuan",
+    "value": "xuanhuan"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Ongoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

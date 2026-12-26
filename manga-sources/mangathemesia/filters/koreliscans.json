@@ -1,0 +1,254 @@
+[
+ {
+  "id": "genre",
+  "name": "Tür",
+  "param": "genre[]",
+  "any": "Tümü",
+  "options": [
+   {
+    "label": "Aksiyon",
+    "value": "3"
+   },
+   {
+    "label": "Bilim Kurgu",
+    "value": "93"
+   },
+   {
+    "label": "Büyü",
+    "value": "68"
+   },
+   {
+    "label": "Çıplaklık",
+    "value": "64"
+   },
+   {
+    "label": "Doğaüstü",
+    "value": "4"
+   },
+   {
+    "label": "Dövüş Sanatları",
+    "value": "20"
+   },
+   {
+    "label": "Drama",
+    "value": "5"
+   },
+   {
+    "label": "Fantastik",
+    "value": "6"
+   },
+   {
+    "label": "Final",
+    "value": "18"
+   },
+   {
+    "label": "Gerilim",
+    "value": "25"
+   },
+   {
+    "label": "Gizem",
+    "value": "32"
+   },
+   {
+    "label": "Harem",
+    "value": "87"
+   },
+   {
+    "label": "Hayatta Kalma",
+    "value": "14"
+   },
+   {
+    "label": "İntikam",
+    "value": "39"
+   },
+   {
+    "label": "İsekai",
+    "value": "35"
+   },
+   {
+    "label": "Kesitler",
+    "value": "15"
+   },
+   {
+    "label": "Komedi",
+    "value": "27"
+   },
+   {
+    "label": "Korku",
+    "value": "65"
+   },
+   {
+    "label": "Macera",
+    "value": "7"
+   },
+   {
+    "label": "Manga",
+    "value": "60"
+   },
+   {
+    "label": "Manhua",
+    "value": "92"
+   },
+   {
+    "label": "Manhwa",
+    "value": "8"
+   },
+   {
+    "label": "Murim",
+    "value": "11"
+   },
+   {
+    "label": "Okul",
+    "value": "44"
+   },
+   {
+    "label": "Okul Hayatı",
+    "value": "30"
+   },
+   {
+    "label": "Oyun",
+    "value": "37"
+   },
+   {
+    "label": "Psikoloji",
+    "value": "63"
+   },
+   {
+    "label": "Psikolojik",
+    "value": "16"
+   },
+   {
+    "label": "Reenkarnasyon",
+    "value": "12"
+   },
+   {
+    "label": "Reenkarne",
+    "value": "101"
+   },
+   {
+    "label": "Romantizm",
+    "value": "57"
+   },
+   {
+    "label": "Seinen",
+    "value": "9"
+   },
+   {
+    "label": "Sezon Finali",
+    "value": "10"
+   },
+   {
+    "label": "Shoujo",
+    "value": "117"
+   },
+   {
+    "label": "Shounen",
+    "value": "23"
+   },
+   {
+    "label": "Sistem",
+    "value": "21"
+   },
+   {
+    "label": "Spor",
+    "value": "33"
+   },
+   {
+    "label": "Suç",
+    "value": "123"
+   },
+   {
+    "label": "Tarihi",
+    "value": "28"
+   },
+   {
+    "label": "Trajedi",
+    "value": "17"
+   },
+   {
+    "label": "Turnuva",
+    "value": "105"
+   },
+   {
+    "label": "Webtoon",
+    "value": "53"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Durum",
+  "param": "status",
+  "any": "Tümü",
+  "options": [
+   {
+    "label": "Ongoing",
+    "value": "ongoing"
+   },
+   {
+    "label": "Completed",
+    "value": "completed"
+   },
+   {
+    "label": "Hiatus",
+    "value": "hiatus"
+   }
+  ]
+ },
+ {
+  "id": "type",
+  "name": "Tip",
+  "param": "type",
+  "any": "Tümü",
+  "options": [
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Comic",
+    "value": "comic"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sıralama",
+  "param": "order",
+  "any": "Varsayılan",
+  "options": [
+   {
+    "label": "A-Z",
+    "value": "title"
+   },
+   {
+    "label": "Z-A",
+    "value": "titlereverse"
+   },
+   {
+    "label": "Güncelleme",
+    "value": "update"
+   },
+   {
+    "label": "Eklendi",
+    "value": "latest"
+   },
+   {
+    "label": "Popüler",
+    "value": "popular"
+   }
+  ]
+ }
+]

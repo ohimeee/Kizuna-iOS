@@ -1,0 +1,184 @@
+[
+ {
+  "id": "genre",
+  "name": "Género",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "20th Century Studios",
+    "value": "20th-century-studios"
+   },
+   {
+    "label": "AfterShock",
+    "value": "aftershock"
+   },
+   {
+    "label": "Archie Comics",
+    "value": "archie-comics"
+   },
+   {
+    "label": "Black Label",
+    "value": "black-label"
+   },
+   {
+    "label": "Boom Studios",
+    "value": "boom-studios"
+   },
+   {
+    "label": "Crossovers",
+    "value": "crossovers"
+   },
+   {
+    "label": "Dark Horse",
+    "value": "dark-horse"
+   },
+   {
+    "label": "DC Comics",
+    "value": "dc-comics"
+   },
+   {
+    "label": "DC Horror",
+    "value": "dc-horror"
+   },
+   {
+    "label": "Dynamite",
+    "value": "dynamite"
+   },
+   {
+    "label": "Editorial Awa",
+    "value": "editorial-awa"
+   },
+   {
+    "label": "Europeo",
+    "value": "europeo"
+   },
+   {
+    "label": "Eventos DC",
+    "value": "eventos-dc"
+   },
+   {
+    "label": "Eventos Marvel",
+    "value": "eventos-marvel"
+   },
+   {
+    "label": "IDW",
+    "value": "idw"
+   },
+   {
+    "label": "Image Comics",
+    "value": "image-comics"
+   },
+   {
+    "label": "Indies",
+    "value": "indies"
+   },
+   {
+    "label": "Mad Cave",
+    "value": "mad-cave"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Marvel Comics",
+    "value": "marvel-comics"
+   },
+   {
+    "label": "Oni Press",
+    "value": "oni-press"
+   },
+   {
+    "label": "Rebellion Developments",
+    "value": "rebellion-developments"
+   },
+   {
+    "label": "Vertigo",
+    "value": "vertigo"
+   },
+   {
+    "label": "Virus",
+    "value": "virus"
+   },
+   {
+    "label": "Zenescope",
+    "value": "zenescope"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Estado",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Contenido Adulto",
+  "any": "Todos",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Solo Contenido Adulto",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Ordenar por",
+  "any": "Relevancia",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Reciente",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Valoración",
+    "value": "rating"
+   },
+   {
+    "label": "Tendencia",
+    "value": "trending"
+   },
+   {
+    "label": "Vistas",
+    "value": "views"
+   },
+   {
+    "label": "Nuevos",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

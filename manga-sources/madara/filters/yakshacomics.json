@@ -1,49 +1,8 @@
 [
  {
-  "id": "adult",
-  "name": "Adult content",
-  "param": "adult",
-  "options": [
-   {
-    "label": "None adult content",
-    "value": "0"
-   },
-   {
-    "label": "Only adult content",
-    "value": "1"
-   }
-  ]
- },
- {
-  "id": "status",
-  "name": "Status",
-  "param": "status[]",
-  "options": [
-   {
-    "label": "OnGoing",
-    "value": "on-going"
-   },
-   {
-    "label": "Completed",
-    "value": "end"
-   },
-   {
-    "label": "Canceled",
-    "value": "canceled"
-   },
-   {
-    "label": "On Hold",
-    "value": "on-hold"
-   },
-   {
-    "label": "Upcoming",
-    "value": "upcoming"
-   }
-  ]
- },
- {
   "id": "order",
   "name": "Order by",
+  "any": "Relevance",
   "param": "m_orderby",
   "options": [
    {

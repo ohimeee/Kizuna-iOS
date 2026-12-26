@@ -1,0 +1,156 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Archie Sonic Comics",
+    "value": "archie-sonic"
+   },
+   {
+    "label": "Archie Соник на русском",
+    "value": "archie-rus"
+   },
+   {
+    "label": "Books",
+    "value": "books"
+   },
+   {
+    "label": "Doujinshi (Asian)",
+    "value": "doujinshi"
+   },
+   {
+    "label": "Fan Continuations",
+    "value": "fan-continuations"
+   },
+   {
+    "label": "Fanmade Sonic Comics",
+    "value": "fancomic"
+   },
+   {
+    "label": "Fleetway Sonic Comics",
+    "value": "fleetway"
+   },
+   {
+    "label": "IDW Sonic",
+    "value": "idw"
+   },
+   {
+    "label": "IDW Sonic (Español)",
+    "value": "idw-espanol"
+   },
+   {
+    "label": "IDW Sonic (Other Languages)",
+    "value": "idw-sonic-babylon-tower"
+   },
+   {
+    "label": "IDW Sonic (Persian) - سونیک جوجه تیغی",
+    "value": "idw-persian"
+   },
+   {
+    "label": "Manga (English)",
+    "value": "manga-eng"
+   },
+   {
+    "label": "Manga (Japanese)",
+    "value": "manga-jap"
+   },
+   {
+    "label": "Other Official Comics",
+    "value": "other-comics"
+   },
+   {
+    "label": "Parody Comics",
+    "value": "parody"
+   },
+   {
+    "label": "Related Stuff",
+    "value": "related-stuff"
+   },
+   {
+    "label": "Прочие официальные комиксы",
+    "value": "other-rus"
+   },
+   {
+    "label": "Соник Комикс IDW на русском",
+    "value": "idw-rus"
+   },
+   {
+    "label": "Фан-комиксы на русском",
+    "value": "fan-comics-rus"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "any": "All",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "any": "Relevance",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

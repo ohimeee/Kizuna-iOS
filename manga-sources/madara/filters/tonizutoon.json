@@ -1,0 +1,248 @@
+[
+ {
+  "id": "genre",
+  "name": "Tür",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Aksiyon",
+    "value": "aksiyon"
+   },
+   {
+    "label": "BDSM",
+    "value": "bdsm"
+   },
+   {
+    "label": "Bilim Kurgu",
+    "value": "bilim-kurgu"
+   },
+   {
+    "label": "Büyü",
+    "value": "buyu"
+   },
+   {
+    "label": "Doğa Üstü",
+    "value": "doga-ustu"
+   },
+   {
+    "label": "Doktor",
+    "value": "doktor"
+   },
+   {
+    "label": "Dövüş Sanatları",
+    "value": "dovus-sanatlari"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Fantazi",
+    "value": "fantazi"
+   },
+   {
+    "label": "Fetiş",
+    "value": "fetis"
+   },
+   {
+    "label": "Final",
+    "value": "final"
+   },
+   {
+    "label": "Gangster",
+    "value": "gangster"
+   },
+   {
+    "label": "Gerilim",
+    "value": "gerilim"
+   },
+   {
+    "label": "Gizem",
+    "value": "gizem"
+   },
+   {
+    "label": "Gizli",
+    "value": "gizli"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Komedi",
+    "value": "komedi"
+   },
+   {
+    "label": "Korku",
+    "value": "korku"
+   },
+   {
+    "label": "Macera",
+    "value": "macera"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   },
+   {
+    "label": "Okul Yaşamı",
+    "value": "okul-yasami"
+   },
+   {
+    "label": "Omegaverse",
+    "value": "omegaverse"
+   },
+   {
+    "label": "Psikolojik",
+    "value": "psikolojik"
+   },
+   {
+    "label": "Romantizm",
+    "value": "romantizm"
+   },
+   {
+    "label": "Sansürsüz",
+    "value": "sansursuz"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Şeytanlar",
+    "value": "seytanlar"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shoujo Ai",
+    "value": "shoujo-ai"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Shounen Ai",
+    "value": "shounen-ai"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Spor",
+    "value": "spor"
+   },
+   {
+    "label": "Suç",
+    "value": "suc"
+   },
+   {
+    "label": "Tarihi",
+    "value": "tarihi"
+   },
+   {
+    "label": "Trajedi",
+    "value": "trajedi"
+   },
+   {
+    "label": "Vampir",
+    "value": "vampir"
+   },
+   {
+    "label": "Wuxia",
+    "value": "wuxia"
+   },
+   {
+    "label": "Yaoi",
+    "value": "yaoi"
+   },
+   {
+    "label": "Yaşamdan Kesitler",
+    "value": "yasamdan-kesitler"
+   },
+   {
+    "label": "Yetişkin",
+    "value": "yetiskin"
+   },
+   {
+    "label": "Yuri",
+    "value": "yuri"
+   },
+   {
+    "label": "Zamanda Yolculuk",
+    "value": "zamanda-yolculuk"
+   },
+   {
+    "label": "Zindanlar",
+    "value": "zindanlar"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Durum",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sıralama",
+  "any": "İlgililik",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "En Son",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Puan",
+    "value": "rating"
+   },
+   {
+    "label": "Trend",
+    "value": "trending"
+   },
+   {
+    "label": "En Çok Görüntülenen",
+    "value": "views"
+   },
+   {
+    "label": "Yeni",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

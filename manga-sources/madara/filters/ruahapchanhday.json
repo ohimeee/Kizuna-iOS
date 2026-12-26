@@ -1,0 +1,184 @@
+[
+ {
+  "id": "genre",
+  "name": "Thể loại",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "18+",
+    "value": "18"
+   },
+   {
+    "label": "Âu cổ",
+    "value": "au-co"
+   },
+   {
+    "label": "Báo thù",
+    "value": "bao-thu"
+   },
+   {
+    "label": "Cổ trang",
+    "value": "co-trang"
+   },
+   {
+    "label": "Đã hoàn",
+    "value": "da-hoan"
+   },
+   {
+    "label": "Đô thị",
+    "value": "do-thi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "GL",
+    "value": "gl"
+   },
+   {
+    "label": "Hài hước",
+    "value": "hai-huoc"
+   },
+   {
+    "label": "Hào môn thế gia",
+    "value": "hao-mon-the-gia"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Hiện đại",
+    "value": "hien-dai"
+   },
+   {
+    "label": "Học đường",
+    "value": "hoc-duong"
+   },
+   {
+    "label": "Huyền huyễn",
+    "value": "huyen-huyen"
+   },
+   {
+    "label": "Kinh dị",
+    "value": "kinh-di"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Ngôn tình",
+    "value": "ngon-tinh"
+   },
+   {
+    "label": "Ngọt sủng",
+    "value": "ngot-sung"
+   },
+   {
+    "label": "Quái vật",
+    "value": "quai-vat"
+   },
+   {
+    "label": "Tâm lý",
+    "value": "tam-ly"
+   },
+   {
+    "label": "Thanh mai trúc mã",
+    "value": "thanh-mai-truc-ma"
+   },
+   {
+    "label": "Tình cảm",
+    "value": "tinh-cam"
+   },
+   {
+    "label": "Trọng sinh",
+    "value": "trong-sinh"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Tình Trạng",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Đang Dịch",
+    "value": "on-going"
+   },
+   {
+    "label": "Hoàn Thành",
+    "value": "end"
+   },
+   {
+    "label": "Hủy",
+    "value": "canceled"
+   },
+   {
+    "label": "Tạm Ngừng",
+    "value": "on-hold"
+   },
+   {
+    "label": "Sắp Ra Mắt",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Nội dung dành cho người lớn",
+  "any": "Tất cả",
+  "param": "adult",
+  "options": [
+   {
+    "label": "Không có nội dung dành cho người lớn",
+    "value": "0"
+   },
+   {
+    "label": "Chỉ có nội dung dành cho người lớn",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sắp xếp theo",
+  "any": "Liên quan",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Mới nhất",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Lượt Vote",
+    "value": "rating"
+   },
+   {
+    "label": "Xu Hướng",
+    "value": "trending"
+   },
+   {
+    "label": "Lượt Xem",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

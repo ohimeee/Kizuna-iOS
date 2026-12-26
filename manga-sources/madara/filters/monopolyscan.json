@@ -1,0 +1,160 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Acción",
+    "value": "accion"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "Ciencia Ficción",
+    "value": "ciencia-ficcion"
+   },
+   {
+    "label": "Comedia",
+    "value": "comedia"
+   },
+   {
+    "label": "Cultivación",
+    "value": "cultivacion"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasía",
+    "value": "fantasia"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Histórico",
+    "value": "historico"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Magia",
+    "value": "magia"
+   },
+   {
+    "label": "Misterio",
+    "value": "misterio"
+   },
+   {
+    "label": "Reencarnación",
+    "value": "reecarnacion"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shonen",
+    "value": "shonen"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Sistema",
+    "value": "sistema"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "Superpoderes",
+    "value": "superpoderes"
+   },
+   {
+    "label": "Tragedia",
+    "value": "tragedia"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

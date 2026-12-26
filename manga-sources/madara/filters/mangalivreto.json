@@ -1,0 +1,216 @@
+[
+ {
+  "id": "genre",
+  "name": "Gênero",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "+18",
+    "value": "18"
+   },
+   {
+    "label": "Ação",
+    "value": "acao"
+   },
+   {
+    "label": "Adulto",
+    "value": "adulto"
+   },
+   {
+    "label": "Artes Marciais",
+    "value": "artes-marciais"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "Comédia",
+    "value": "comedia"
+   },
+   {
+    "label": "Demônios",
+    "value": "demonios"
+   },
+   {
+    "label": "Doujinshi",
+    "value": "doujinshi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Escolar",
+    "value": "escolar"
+   },
+   {
+    "label": "Esportes",
+    "value": "esportes"
+   },
+   {
+    "label": "Fantasia",
+    "value": "fantasia"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Historico",
+    "value": "historico"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Light Novels",
+    "value": "light-novels"
+   },
+   {
+    "label": "Mangá",
+    "value": "manga"
+   },
+   {
+    "label": "Manhuas",
+    "value": "manhuas"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Psicológico",
+    "value": "psicologico"
+   },
+   {
+    "label": "Reencarnação",
+    "value": "reencarnacao"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Sobrenatural",
+    "value": "sobrenatural"
+   },
+   {
+    "label": "Suspense",
+    "value": "suspense"
+   },
+   {
+    "label": "Tragédia",
+    "value": "tragedia"
+   },
+   {
+    "label": "Vampiros",
+    "value": "vampiros"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon"
+   },
+   {
+    "label": "Yuri",
+    "value": "yuri"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Em Andamento",
+    "value": "on-going"
+   },
+   {
+    "label": "Completo",
+    "value": "end"
+   },
+   {
+    "label": "Cancelado",
+    "value": "canceled"
+   },
+   {
+    "label": "Em Pausa",
+    "value": "on-hold"
+   },
+   {
+    "label": "Em Breve",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "any": "All",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Ordenar por",
+  "any": "Relevância",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Recém Adicionados",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Nota",
+    "value": "rating"
+   },
+   {
+    "label": "Populares",
+    "value": "trending"
+   },
+   {
+    "label": "Mais Lidos",
+    "value": "views"
+   },
+   {
+    "label": "Novos",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

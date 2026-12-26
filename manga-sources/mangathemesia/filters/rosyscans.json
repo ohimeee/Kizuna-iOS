@@ -1,0 +1,966 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "any": "All",
+  "options": [
+   {
+    "label": "4-Koma",
+    "value": "10030"
+   },
+   {
+    "label": "Action",
+    "value": "162"
+   },
+   {
+    "label": "Adaptation",
+    "value": "153"
+   },
+   {
+    "label": "Adult",
+    "value": "190"
+   },
+   {
+    "label": "Adults",
+    "value": "9151"
+   },
+   {
+    "label": "Adventure",
+    "value": "163"
+   },
+   {
+    "label": "Age Gap",
+    "value": "318"
+   },
+   {
+    "label": "Ahegao",
+    "value": "8698"
+   },
+   {
+    "label": "Anal",
+    "value": "8697"
+   },
+   {
+    "label": "Angst",
+    "value": "12204"
+   },
+   {
+    "label": "Animals",
+    "value": "1708"
+   },
+   {
+    "label": "Apron",
+    "value": "8816"
+   },
+   {
+    "label": "Aunt",
+    "value": "9027"
+   },
+   {
+    "label": "BDSM",
+    "value": "882"
+   },
+   {
+    "label": "Beasts",
+    "value": "598"
+   },
+   {
+    "label": "Big Areolae",
+    "value": "1946"
+   },
+   {
+    "label": "Big Ass",
+    "value": "1947"
+   },
+   {
+    "label": "Big Breast",
+    "value": "8734"
+   },
+   {
+    "label": "Big Breasts",
+    "value": "1948"
+   },
+   {
+    "label": "Big Penis",
+    "value": "8701"
+   },
+   {
+    "label": "Bikini",
+    "value": "11070"
+   },
+   {
+    "label": "Bisexual",
+    "value": "9097"
+   },
+   {
+    "label": "Blackmail",
+    "value": "8731"
+   },
+   {
+    "label": "Blindfold",
+    "value": "8696"
+   },
+   {
+    "label": "Bloody",
+    "value": "1618"
+   },
+   {
+    "label": "Blowjob",
+    "value": "4133"
+   },
+   {
+    "label": "Body Swap",
+    "value": "9096"
+   },
+   {
+    "label": "Bondage",
+    "value": "8738"
+   },
+   {
+    "label": "Booty",
+    "value": "4134"
+   },
+   {
+    "label": "Business Suit",
+    "value": "8906"
+   },
+   {
+    "label": "Cat girl",
+    "value": "4135"
+   },
+   {
+    "label": "Cheating",
+    "value": "8744"
+   },
+   {
+    "label": "Cheating/Infidelity",
+    "value": "731"
+   },
+   {
+    "label": "Childhood Friends",
+    "value": "656"
+   },
+   {
+    "label": "Cold ML",
+    "value": "12202"
+   },
+   {
+    "label": "Collar",
+    "value": "8737"
+   },
+   {
+    "label": "College life",
+    "value": "657"
+   },
+   {
+    "label": "Comedy",
+    "value": "166"
+   },
+   {
+    "label": "Coming Of Age",
+    "value": "11800"
+   },
+   {
+    "label": "Condom",
+    "value": "9087"
+   },
+   {
+    "label": "Contract Relationship",
+    "value": "8859"
+   },
+   {
+    "label": "Cooking",
+    "value": "262"
+   },
+   {
+    "label": "Cosplay",
+    "value": "4136"
+   },
+   {
+    "label": "Creampie",
+    "value": "4137"
+   },
+   {
+    "label": "Crime",
+    "value": "1199"
+   },
+   {
+    "label": "Crossdressing",
+    "value": "1996"
+   },
+   {
+    "label": "Cunnilingus",
+    "value": "8739"
+   },
+   {
+    "label": "Curse",
+    "value": "9482"
+   },
+   {
+    "label": "Dark skin",
+    "value": "1949"
+   },
+   {
+    "label": "Defloration",
+    "value": "8796"
+   },
+   {
+    "label": "Delinquents",
+    "value": "8270"
+   },
+   {
+    "label": "Demon",
+    "value": "176"
+   },
+   {
+    "label": "Demon Girl",
+    "value": "8783"
+   },
+   {
+    "label": "Demons",
+    "value": "319"
+   },
+   {
+    "label": "DILF",
+    "value": "10779"
+   },
+   {
+    "label": "Divorced Couple",
+    "value": "11846"
+   },
+   {
+    "label": "Double Penetration",
+    "value": "8695"
+   },
+   {
+    "label": "Double regression",
+    "value": "12200"
+   },
+   {
+    "label": "Drama",
+    "value": "136"
+   },
+   {
+    "label": "Drunk",
+    "value": "8916"
+   },
+   {
+    "label": "Ecchi",
+    "value": "167"
+   },
+   {
+    "label": "Elf",
+    "value": "8782"
+   },
+   {
+    "label": "Emperor's daughter",
+    "value": "7896"
+   },
+   {
+    "label": "Exhibitionism",
+    "value": "8795"
+   },
+   {
+    "label": "Fantasy",
+    "value": "142"
+   },
+   {
+    "label": "Fated Love",
+    "value": "11504"
+   },
+   {
+    "label": "Femdom",
+    "value": "8848"
+   },
+   {
+    "label": "Fetish",
+    "value": "7897"
+   },
+   {
+    "label": "Ffm threesome",
+    "value": "1950"
+   },
+   {
+    "label": "Filming",
+    "value": "8801"
+   },
+   {
+    "label": "Fingering",
+    "value": "8700"
+   },
+   {
+    "label": "Foot",
+    "value": "10864"
+   },
+   {
+    "label": "Footjob",
+    "value": "8819"
+   },
+   {
+    "label": "Friends to Lovers",
+    "value": "8860"
+   },
+   {
+    "label": "Full Color",
+    "value": "576"
+   },
+   {
+    "label": "Furry",
+    "value": "9229"
+   },
+   {
+    "label": "Game",
+    "value": "541"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "361"
+   },
+   {
+    "label": "Ghost",
+    "value": "9067"
+   },
+   {
+    "label": "Ghosts",
+    "value": "7970"
+   },
+   {
+    "label": "Glasses",
+    "value": "8743"
+   },
+   {
+    "label": "Gore",
+    "value": "204"
+   },
+   {
+    "label": "Group",
+    "value": "4138"
+   },
+   {
+    "label": "Gyaru",
+    "value": "8841"
+   },
+   {
+    "label": "Handjob",
+    "value": "8764"
+   },
+   {
+    "label": "Harem",
+    "value": "227"
+   },
+   {
+    "label": "Hentai",
+    "value": "192"
+   },
+   {
+    "label": "Historical",
+    "value": "146"
+   },
+   {
+    "label": "Horns",
+    "value": "9095"
+   },
+   {
+    "label": "Horror",
+    "value": "213"
+   },
+   {
+    "label": "Huge boobs",
+    "value": "4139"
+   },
+   {
+    "label": "Huge Breast",
+    "value": "8781"
+   },
+   {
+    "label": "Humiliation",
+    "value": "8730"
+   },
+   {
+    "label": "Hurtful FL",
+    "value": "12203"
+   },
+   {
+    "label": "Incest",
+    "value": "10542"
+   },
+   {
+    "label": "Inseki",
+    "value": "8763"
+   },
+   {
+    "label": "Inverted Nipples",
+    "value": "8894"
+   },
+   {
+    "label": "Isekai",
+    "value": "223"
+   },
+   {
+    "label": "Josei",
+    "value": "139"
+   },
+   {
+    "label": "Josei(W)",
+    "value": "320"
+   },
+   {
+    "label": "Joseon",
+    "value": "8339"
+   },
+   {
+    "label": "Kemonomimi",
+    "value": "4140"
+   },
+   {
+    "label": "Kimono",
+    "value": "1951"
+   },
+   {
+    "label": "Kuudere",
+    "value": "4141"
+   },
+   {
+    "label": "Lactation",
+    "value": "9582"
+   },
+   {
+    "label": "Lingerie",
+    "value": "4142"
+   },
+   {
+    "label": "Magic",
+    "value": "177"
+   },
+   {
+    "label": "Maid",
+    "value": "9101"
+   },
+   {
+    "label": "Manga",
+    "value": "238"
+   },
+   {
+    "label": "Manhua",
+    "value": "662"
+   },
+   {
+    "label": "Manhwa",
+    "value": "154"
+   },
+   {
+    "label": "Marriage",
+    "value": "11767"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "182"
+   },
+   {
+    "label": "Masturbation",
+    "value": "8736"
+   },
+   {
+    "label": "Mature",
+    "value": "140"
+   },
+   {
+    "label": "Mecha",
+    "value": "527"
+   },
+   {
+    "label": "Medical",
+    "value": "455"
+   },
+   {
+    "label": "MILF",
+    "value": "8694"
+   },
+   {
+    "label": "Military",
+    "value": "1172"
+   },
+   {
+    "label": "Mind Break",
+    "value": "8800"
+   },
+   {
+    "label": "Mind Control",
+    "value": "8756"
+   },
+   {
+    "label": "Misunderstanding",
+    "value": "11847"
+   },
+   {
+    "label": "Modern",
+    "value": "2302"
+   },
+   {
+    "label": "Modern Romance",
+    "value": "902"
+   },
+   {
+    "label": "Monster",
+    "value": "10328"
+   },
+   {
+    "label": "Monsters",
+    "value": "599"
+   },
+   {
+    "label": "Mother",
+    "value": "8762"
+   },
+   {
+    "label": "Muscle",
+    "value": "8889"
+   },
+   {
+    "label": "Music",
+    "value": "8309"
+   },
+   {
+    "label": "Mystery",
+    "value": "143"
+   },
+   {
+    "label": "Nakadashi",
+    "value": "1952"
+   },
+   {
+    "label": "Netorare",
+    "value": "8693"
+   },
+   {
+    "label": "NTR",
+    "value": "732"
+   },
+   {
+    "label": "Nurse",
+    "value": "4143"
+   },
+   {
+    "label": "Obsessed Man",
+    "value": "11501"
+   },
+   {
+    "label": "Obsession",
+    "value": "11941"
+   },
+   {
+    "label": "Obsessive Male Lead",
+    "value": "9483"
+   },
+   {
+    "label": "Office",
+    "value": "10048"
+   },
+   {
+    "label": "Office Workers",
+    "value": "390"
+   },
+   {
+    "label": "Oneshot",
+    "value": "7110"
+   },
+   {
+    "label": "Oyakodon",
+    "value": "10666"
+   },
+   {
+    "label": "Paizuri",
+    "value": "8794"
+   },
+   {
+    "label": "Pantyhose",
+    "value": "8750"
+   },
+   {
+    "label": "Parody",
+    "value": "2435"
+   },
+   {
+    "label": "Police",
+    "value": "7972"
+   },
+   {
+    "label": "Ponytail",
+    "value": "1953"
+   },
+   {
+    "label": "Possession",
+    "value": "10482"
+   },
+   {
+    "label": "Powerful ML",
+    "value": "12201"
+   },
+   {
+    "label": "Pregnant",
+    "value": "9581"
+   },
+   {
+    "label": "Princess",
+    "value": "8340"
+   },
+   {
+    "label": "Project",
+    "value": "7790"
+   },
+   {
+    "label": "Prostitution",
+    "value": "10818"
+   },
+   {
+    "label": "Psychological",
+    "value": "197"
+   },
+   {
+    "label": "Rape",
+    "value": "8735"
+   },
+   {
+    "label": "Regression",
+    "value": "659"
+   },
+   {
+    "label": "Regret Man",
+    "value": "11503"
+   },
+   {
+    "label": "Reincarnation",
+    "value": "234"
+   },
+   {
+    "label": "Revenge",
+    "value": "660"
+   },
+   {
+    "label": "Reverse Harem",
+    "value": "447"
+   },
+   {
+    "label": "Reverse Isekai",
+    "value": "8109"
+   },
+   {
+    "label": "Rimjob",
+    "value": "1954"
+   },
+   {
+    "label": "Rofan",
+    "value": "144"
+   },
+   {
+    "label": "Romance",
+    "value": "137"
+   },
+   {
+    "label": "Royal family",
+    "value": "321"
+   },
+   {
+    "label": "Royalty",
+    "value": "600"
+   },
+   {
+    "label": "Runaway",
+    "value": "9484"
+   },
+   {
+    "label": "School",
+    "value": "984"
+   },
+   {
+    "label": "School Life",
+    "value": "168"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "172"
+   },
+   {
+    "label": "Seinen",
+    "value": "169"
+   },
+   {
+    "label": "Seinen(M)",
+    "value": "556"
+   },
+   {
+    "label": "Sex Toys",
+    "value": "8749"
+   },
+   {
+    "label": "Shoujo",
+    "value": "147"
+   },
+   {
+    "label": "Shoujo Ai",
+    "value": "348"
+   },
+   {
+    "label": "Shoujo(G)",
+    "value": "306"
+   },
+   {
+    "label": "Shounen",
+    "value": "173"
+   },
+   {
+    "label": "Shounen Ai",
+    "value": "940"
+   },
+   {
+    "label": "Shounen(B)",
+    "value": "905"
+   },
+   {
+    "label": "Sister",
+    "value": "8761"
+   },
+   {
+    "label": "Sleeping",
+    "value": "8988"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "159"
+   },
+   {
+    "label": "SM/BDSM/SUB-DOM",
+    "value": "10076"
+   },
+   {
+    "label": "Small Breast",
+    "value": "8755"
+   },
+   {
+    "label": "Smut",
+    "value": "141"
+   },
+   {
+    "label": "Sole Female",
+    "value": "9528"
+   },
+   {
+    "label": "Sole Male",
+    "value": "1955"
+   },
+   {
+    "label": "Sports",
+    "value": "218"
+   },
+   {
+    "label": "Stocking",
+    "value": "8733"
+   },
+   {
+    "label": "Story Arc",
+    "value": "8699"
+   },
+   {
+    "label": "Sumata",
+    "value": "10190"
+   },
+   {
+    "label": "Super Power",
+    "value": "982"
+   },
+   {
+    "label": "Supernatural",
+    "value": "156"
+   },
+   {
+    "label": "Survival",
+    "value": "542"
+   },
+   {
+    "label": "Sweet Relationship",
+    "value": "9066"
+   },
+   {
+    "label": "Swimsuit",
+    "value": "1956"
+   },
+   {
+    "label": "Tall girl",
+    "value": "1957"
+   },
+   {
+    "label": "Teacher",
+    "value": "8751"
+   },
+   {
+    "label": "Tentacles",
+    "value": "10033"
+   },
+   {
+    "label": "Thriller",
+    "value": "205"
+   },
+   {
+    "label": "Time Travel",
+    "value": "601"
+   },
+   {
+    "label": "Tomboy",
+    "value": "9136"
+   },
+   {
+    "label": "Tragedy",
+    "value": "145"
+   },
+   {
+    "label": "Transmigration",
+    "value": "322"
+   },
+   {
+    "label": "Twintails",
+    "value": "8732"
+   },
+   {
+    "label": "Uncensored",
+    "value": "4144"
+   },
+   {
+    "label": "Unusual Pupils",
+    "value": "8818"
+   },
+   {
+    "label": "Vampire",
+    "value": "10720"
+   },
+   {
+    "label": "Vampires",
+    "value": "7983"
+   },
+   {
+    "label": "Vanilla",
+    "value": "2436"
+   },
+   {
+    "label": "Villainess",
+    "value": "543"
+   },
+   {
+    "label": "Violence",
+    "value": "883"
+   },
+   {
+    "label": "Virginity",
+    "value": "8843"
+   },
+   {
+    "label": "Webtoon",
+    "value": "602"
+   },
+   {
+    "label": "Webtoons",
+    "value": "651"
+   },
+   {
+    "label": "Widow",
+    "value": "10160"
+   },
+   {
+    "label": "X-Ray",
+    "value": "8797"
+   },
+   {
+    "label": "Yaoi",
+    "value": "795"
+   },
+   {
+    "label": "Yaoi(BL)",
+    "value": "796"
+   },
+   {
+    "label": "Yuri",
+    "value": "789"
+   },
+   {
+    "label": "Zombies",
+    "value": "7973"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status",
+  "any": "All",
+  "options": [
+   {
+    "label": "Ongoing",
+    "value": "ongoing"
+   },
+   {
+    "label": "Completed",
+    "value": "completed"
+   },
+   {
+    "label": "Hiatus",
+    "value": "hiatus"
+   }
+  ]
+ },
+ {
+  "id": "type",
+  "name": "Type",
+  "param": "type",
+  "any": "All",
+  "options": [
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Comic",
+    "value": "comic"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "order",
+  "any": "Default",
+  "options": [
+   {
+    "label": "A-Z",
+    "value": "title"
+   },
+   {
+    "label": "Z-A",
+    "value": "titlereverse"
+   },
+   {
+    "label": "Update",
+    "value": "update"
+   },
+   {
+    "label": "Added",
+    "value": "latest"
+   },
+   {
+    "label": "Popular",
+    "value": "popular"
+   }
+  ]
+ }
+]

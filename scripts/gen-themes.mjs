@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, writeFileSync, readdirSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
-const THEME_VERSIONS = { madara: "1.3", mangabox: "1.0", mangathemesia: "1.3" };
+const THEME_VERSIONS = { madara: "1.3", mangabox: "1.1", mangathemesia: "1.3" };
 const RAW = "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources";
 const root = path.resolve("manga-sources");
 const themes = readdirSync(root).filter((d) => existsSync(path.join(root, d, "theme.js")) && existsSync(path.join(root, d, "sites.json")));

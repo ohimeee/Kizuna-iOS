@@ -1,0 +1,157 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adult",
+    "value": "adult"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Historical",
+    "value": "historical"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "martial-arts"
+   },
+   {
+    "label": "Mature",
+    "value": "mature"
+   },
+   {
+    "label": "Mystery",
+    "value": "mystery"
+   },
+   {
+    "label": "Psychological",
+    "value": "psychological"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "Tragedy",
+    "value": "tragedy"
+   },
+   {
+    "label": "Yaoi",
+    "value": "yaoi"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "any": "Relevance",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

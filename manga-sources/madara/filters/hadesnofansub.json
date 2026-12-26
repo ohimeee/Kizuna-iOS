@@ -1,0 +1,304 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "18+",
+    "value": "18"
+   },
+   {
+    "label": "Acción",
+    "value": "accion"
+   },
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adult",
+    "value": "adult"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Afiliado",
+    "value": "afiliado"
+   },
+   {
+    "label": "Aging",
+    "value": "aging"
+   },
+   {
+    "label": "Artes Marciales",
+    "value": "artes-marciales"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "BL",
+    "value": "bl"
+   },
+   {
+    "label": "Chinese",
+    "value": "chinese"
+   },
+   {
+    "label": "Ciencia Ficcion",
+    "value": "ciencia-ficcion"
+   },
+   {
+    "label": "Comedia",
+    "value": "comedia"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Cultivacion",
+    "value": "cultivacion"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasia",
+    "value": "fantasia"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Fighting",
+    "value": "fighting"
+   },
+   {
+    "label": "Fun",
+    "value": "fun"
+   },
+   {
+    "label": "Future",
+    "value": "future"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "Guerra",
+    "value": "guerra"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Historico",
+    "value": "historico"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Love",
+    "value": "love"
+   },
+   {
+    "label": "Magia",
+    "value": "magia"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Mecha",
+    "value": "mecha"
+   },
+   {
+    "label": "Recuentos de la vida",
+    "value": "recuentos-de-la-vida"
+   },
+   {
+    "label": "Reencarnacion",
+    "value": "reencarnacion"
+   },
+   {
+    "label": "Regresión",
+    "value": "regresion"
+   },
+   {
+    "label": "Ricura",
+    "value": "ricura"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shojou Ai",
+    "value": "shojou-ai"
+   },
+   {
+    "label": "Shonen Ai",
+    "value": "shonen-ai"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Sistemas",
+    "value": "sistemas"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Sobrenatural",
+    "value": "sobrenatural"
+   },
+   {
+    "label": "Super poderes",
+    "value": "super-poderes"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "Superpoderes",
+    "value": "superpoderes"
+   },
+   {
+    "label": "Supervivencia",
+    "value": "supervivencia"
+   },
+   {
+    "label": "Suspense",
+    "value": "suspense"
+   },
+   {
+    "label": "Tragedia",
+    "value": "tragedia"
+   },
+   {
+    "label": "Vida escolar",
+    "value": "vida-escolar"
+   },
+   {
+    "label": "Videojuegos",
+    "value": "videojuegos"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "any": "All",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "any": "Relevance",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

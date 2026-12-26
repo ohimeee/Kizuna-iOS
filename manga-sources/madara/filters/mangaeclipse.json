@@ -1,0 +1,136 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Historical",
+    "value": "historical"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "martial-arts"
+   },
+   {
+    "label": "Mature",
+    "value": "mature"
+   },
+   {
+    "label": "Mecha",
+    "value": "mecha"
+   },
+   {
+    "label": "One shot",
+    "value": "one-shot"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Sports",
+    "value": "sports"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Ongoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

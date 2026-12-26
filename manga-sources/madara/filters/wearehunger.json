@@ -1,0 +1,69 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "path": "/manga-genre/{value}/",
+  "options": [
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Mystery",
+    "value": "mystery"
+   },
+   {
+    "label": "Psychological",
+    "value": "psychological"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   }
+  ]
+ }
+]

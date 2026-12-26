@@ -1,0 +1,344 @@
+[
+ {
+  "id": "genre",
+  "name": "Gênero",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "3p",
+    "value": "3p"
+   },
+   {
+    "label": "Ação",
+    "value": "acao"
+   },
+   {
+    "label": "Adaptação",
+    "value": "adaptacao"
+   },
+   {
+    "label": "Adulto",
+    "value": "adulto"
+   },
+   {
+    "label": "Antigo",
+    "value": "antigo"
+   },
+   {
+    "label": "Artes Marciais",
+    "value": "artes-marciais"
+   },
+   {
+    "label": "Ativo",
+    "value": "ativo"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "BDSM",
+    "value": "bdsm"
+   },
+   {
+    "label": "Comédia",
+    "value": "comedia"
+   },
+   {
+    "label": "Completo",
+    "value": "completo"
+   },
+   {
+    "label": "Crime",
+    "value": "crime"
+   },
+   {
+    "label": "Crossdress",
+    "value": "crossdress"
+   },
+   {
+    "label": "Delinquentes",
+    "value": "delinquentes"
+   },
+   {
+    "label": "Demon",
+    "value": "demon"
+   },
+   {
+    "label": "Doujinshi",
+    "value": "doujinshi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "E-sports",
+    "value": "e-sports"
+   },
+   {
+    "label": "Em breve",
+    "value": "em-breve"
+   },
+   {
+    "label": "Esporte",
+    "value": "esporte"
+   },
+   {
+    "label": "Fantasia",
+    "value": "fantasia"
+   },
+   {
+    "label": "Ficção científica",
+    "value": "ficcao-cientifica"
+   },
+   {
+    "label": "Flex",
+    "value": "flex"
+   },
+   {
+    "label": "Furry",
+    "value": "furry"
+   },
+   {
+    "label": "Futuro",
+    "value": "futuro"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "Hétero",
+    "value": "hetero"
+   },
+   {
+    "label": "Hiatus",
+    "value": "hiatus"
+   },
+   {
+    "label": "Histórico",
+    "value": "historico"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Maduro",
+    "value": "maduro"
+   },
+   {
+    "label": "Mangá",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Militares",
+    "value": "militares"
+   },
+   {
+    "label": "Mistério",
+    "value": "misterio"
+   },
+   {
+    "label": "Mpreg",
+    "value": "mpreg"
+   },
+   {
+    "label": "Música",
+    "value": "musica"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   },
+   {
+    "label": "Omegaverse",
+    "value": "omegaverse"
+   },
+   {
+    "label": "One Shot",
+    "value": "one-shot"
+   },
+   {
+    "label": "Parceria",
+    "value": "parceria"
+   },
+   {
+    "label": "Psicológico",
+    "value": "psicologico"
+   },
+   {
+    "label": "Reencarnação",
+    "value": "reencarnacao"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shoujo Ai",
+    "value": "shoujo-ai"
+   },
+   {
+    "label": "Shounen Ai",
+    "value": "shounen-ai"
+   },
+   {
+    "label": "Showbiz",
+    "value": "showbiz"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Sobrenatural",
+    "value": "sobrenatural"
+   },
+   {
+    "label": "Suspense",
+    "value": "suspense"
+   },
+   {
+    "label": "Tragédia",
+    "value": "tragedia"
+   },
+   {
+    "label": "Vampiros",
+    "value": "vampiros"
+   },
+   {
+    "label": "Viagem no Tempo",
+    "value": "viagem-no-tempo"
+   },
+   {
+    "label": "Vida Cotidiana",
+    "value": "vida-cotidiana"
+   },
+   {
+    "label": "Vida Escolar",
+    "value": "vida-escolar"
+   },
+   {
+    "label": "Vida Universitária",
+    "value": "vida-universitaria"
+   },
+   {
+    "label": "Wuxia",
+    "value": "wuxia"
+   },
+   {
+    "label": "Yaoi",
+    "value": "yaoi"
+   },
+   {
+    "label": "Yuri",
+    "value": "yuri"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Completo",
+    "value": "end"
+   },
+   {
+    "label": "Em Progresso",
+    "value": "on-going"
+   },
+   {
+    "label": "Cancelado",
+    "value": "canceled"
+   },
+   {
+    "label": "Em Espera",
+    "value": "on-hold"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Conteúdo Adulto",
+  "any": "Todos",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Ordenar por",
+  "any": "Relevância",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Classificação",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

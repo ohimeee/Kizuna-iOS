@@ -3,7 +3,7 @@
     "id": "mangadex",
     "name": "MangaDex",
     "lang": "en",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangadex.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=mangadex.org"
   },
@@ -11,7 +11,7 @@
     "id": "webtoons",
     "name": "WEBTOON",
     "lang": "en",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/webtoons.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=webtoons.com"
   },
@@ -19,7 +19,7 @@
     "id": "mangakatana",
     "name": "MangaKatana",
     "lang": "en",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangakatana.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=mangakatana.com"
   },
@@ -27,7 +27,7 @@
     "id": "comizy",
     "name": "Comizy",
     "lang": "en",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/comizy.js",
     "iconUrl": "https://comizy.io/static/sites/comizy/icons/android-chrome-192x192.png",
     "nsfw": true
@@ -296,14 +296,6 @@
     "nsfw": true
   },
   {
-    "id": "ninjascan",
-    "name": "Ninja Scan",
-    "lang": "pt-BR",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/ninjascan.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=ninjacomics.xyz"
-  },
-  {
     "id": "mangaisekaithai",
     "name": "MangaIsekaiThai",
     "lang": "th",
@@ -328,14 +320,6 @@
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/ghosthentai.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=ghostoon.com",
     "nsfw": true
-  },
-  {
-    "id": "mangawow",
-    "name": "MangaWOW",
-    "lang": "tr",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/mangawow.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=mangawow.org"
   },
   {
     "id": "nonafansub",
@@ -484,7 +468,7 @@
     "id": "mangabat",
     "name": "Mangabat",
     "lang": "en",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangabox/mangabat.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=www.mangabats.com",
     "nsfw": true
@@ -493,7 +477,7 @@
     "id": "mangakakalot",
     "name": "Mangakakalot",
     "lang": "en",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangabox/mangakakalot.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=www.mangakakalot.gg",
     "nsfw": true
@@ -502,18 +486,10 @@
     "id": "natomanga",
     "name": "NatoManga",
     "lang": "en",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangabox/natomanga.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=www.natomanga.com",
     "nsfw": true
-  },
-  {
-    "id": "akazascans",
-    "name": "Akaza Scans",
-    "lang": "en",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/akazascans.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=akazascans.org"
   },
   {
     "id": "arenascans",
@@ -523,6 +499,14 @@
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/arenascans.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=arenascan.com",
     "nsfw": true
+  },
+  {
+    "id": "akazascans",
+    "name": "Akaza Scans",
+    "lang": "en",
+    "version": "1.3.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/akazascans.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=akazascans.org"
   },
   {
     "id": "asterscans",
@@ -557,23 +541,6 @@
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/gomanga.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=www.go-manga.com",
     "nsfw": true
-  },
-  {
-    "id": "inumanga",
-    "name": "Inu Manga",
-    "lang": "th",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/inumanga.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=www.inu-manga.net",
-    "nsfw": true
-  },
-  {
-    "id": "izanamiscans",
-    "name": "Izanami Scans",
-    "lang": "id",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/izanamiscans.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=izanamiscans.my.id"
   },
   {
     "id": "koreliscans",
@@ -643,15 +610,6 @@
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=rakuentranslations.com"
   },
   {
-    "id": "reapertrans",
-    "name": "ReaperTrans",
-    "lang": "th",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/reapertrans.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=reapertrans.com",
-    "nsfw": true
-  },
-  {
     "id": "rokaricomics",
     "name": "RokariComics",
     "lang": "en",
@@ -684,15 +642,6 @@
     "version": "1.3.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/summertoon.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=summertoons.org"
-  },
-  {
-    "id": "tanukimanga",
-    "name": "Tanuki-Manga",
-    "lang": "th",
-    "version": "1.3.0",
-    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/tanukimanga.js",
-    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=www.tanuki-manga.net",
-    "nsfw": true
   },
   {
     "id": "toomtammanga",

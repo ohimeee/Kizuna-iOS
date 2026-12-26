@@ -107,13 +107,14 @@ function images(html, sel) {
   return out;
 }
 
-var ITEMS = ".listupd .bs .bsx > a, .utao .uta .imgu > a, .listo .bs .bsx > a";
+// The last one: the redesigned lists of Arena Scans.
+var ITEMS = ".listupd .bs .bsx > a, .utao .uta .imgu > a, .listo .bs .bsx > a, ul.mrc-titles li.mrc-title > a";
 
 function cards(html) {
   var hrefs = Html.selectAllAttr(html, ITEMS, "href");
   var titles = Html.selectAllAttr(html, ITEMS, "title");
-  var covers = perCard(images(html, ".listupd .bs .bsx > a img, .utao .uta .imgu > a img, .listo .bs .bsx > a img"), hrefs.length);
-  var names = Html.selectAllText(html, ".listupd .bs .bsx > a .tt, .utao .uta .imgu > a .tt, .listo .bs .bsx > a .tt");
+  var covers = perCard(images(html, ".listupd .bs .bsx > a img, .utao .uta .imgu > a img, .listo .bs .bsx > a img, ul.mrc-titles li.mrc-title > a .mrc-title__cover img"), hrefs.length);
+  var names = Html.selectAllText(html, ".listupd .bs .bsx > a .tt, .utao .uta .imgu > a .tt, .listo .bs .bsx > a .tt, ul.mrc-titles li.mrc-title > a .mrc-title__name");
   var out = [];
   for (var i = 0; i < hrefs.length; i++) {
     out.push({

@@ -1,0 +1,196 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Ação",
+    "value": "acao"
+   },
+   {
+    "label": "Adulto",
+    "value": "adulto"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "BDSM",
+    "value": "bdsm"
+   },
+   {
+    "label": "BL",
+    "value": "bl"
+   },
+   {
+    "label": "Comédia",
+    "value": "comedia"
+   },
+   {
+    "label": "Doujinshi",
+    "value": "doujinshi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Escolar",
+    "value": "escolar"
+   },
+   {
+    "label": "Fantasia",
+    "value": "fantasia"
+   },
+   {
+    "label": "Ficção científica",
+    "value": "ficcao-cientifica"
+   },
+   {
+    "label": "Gender bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "Gore",
+    "value": "gore"
+   },
+   {
+    "label": "Histórico",
+    "value": "historico"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Incesto",
+    "value": "incesto"
+   },
+   {
+    "label": "Mature",
+    "value": "mature"
+   },
+   {
+    "label": "Mistério",
+    "value": "misterio"
+   },
+   {
+    "label": "Oneshot",
+    "value": "oneshot"
+   },
+   {
+    "label": "Psicológico",
+    "value": "psicologico"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Slice-of-life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Sobrenatural",
+    "value": "sobrenatural"
+   },
+   {
+    "label": "Suspense",
+    "value": "suspense"
+   },
+   {
+    "label": "Tragédia",
+    "value": "tragedia"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "param": "adult",
+  "any": "All",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

@@ -18,7 +18,7 @@ Register(JSON.stringify({
   name: "WEBTOON",
   lang: "en",
   baseUrl: "https://www.webtoons.com",
-  version: "1.0.0",
+  version: "1.1.0",
   kind: "manga",
   supportsLatest: true,
   iconUrl: "https://www.webtoons.com/favicon.ico",
@@ -28,17 +28,33 @@ Register(JSON.stringify({
       name: "Genre (when not searching)",
       options: [
         { label: "Any", value: "" },
-        { label: "Action", value: "action" },
-        { label: "Comedy", value: "comedy" },
         { label: "Drama", value: "drama" },
         { label: "Fantasy", value: "fantasy" },
-        { label: "Horror", value: "horror" },
-        { label: "Romance", value: "romance" },
-        { label: "Romantic fantasy", value: "romantic_fantasy" },
-        { label: "Sci-fi", value: "sf" },
+        { label: "Comedy", value: "comedy" },
+        { label: "Action", value: "action" },
         { label: "Slice of life", value: "slice_of_life" },
-        { label: "Super hero", value: "super_hero" },
+        { label: "Romance", value: "romance" },
+        { label: "Superhero", value: "super_hero" },
+        { label: "Sci-fi", value: "sf" },
         { label: "Thriller", value: "thriller" },
+        { label: "Supernatural", value: "supernatural" },
+        { label: "Mystery", value: "mystery" },
+        { label: "Sports", value: "sports" },
+        { label: "Historical", value: "historical" },
+        { label: "Heartwarming", value: "heartwarming" },
+        { label: "Horror", value: "horror" },
+        { label: "Graphic novel", value: "graphic_novel" },
+        { label: "Informative", value: "tiptoon" },
+      ],
+    },
+    {
+      id: "sort",
+      name: "Sort (when not searching)",
+      options: [
+        { label: "Any", value: "" },
+        { label: "by Popularity", value: "MANA" },
+        { label: "by Likes", value: "LIKEIT" },
+        { label: "by Date", value: "UPDATE" },
       ],
     },
   ],
@@ -102,8 +118,10 @@ function latestNovels(page) {
 
 function searchNovels(query, page, filtersJson) {
   var filters = JSON.parse(filtersJson || "{}");
-  if (!query && filters.genre) {
-    return paged(cards(get(BASE + "/en/genres/" + encodeURIComponent(filters.genre) + "?sortOrder=MANA")), page);
+  if (!query && (filters.genre || filters.sort)) {
+    // Without a genre: today's originals, the site's other list with the same three orders.
+    var list = filters.genre ? "/en/genres/" + encodeURIComponent(filters.genre) : "/en/originals";
+    return paged(cards(get(BASE + list + "?sortOrder=" + encodeURIComponent(filters.sort || "MANA"))), page);
   }
   if (!query) return popularNovels(page);
   var html = get(BASE + "/en/search?keyword=" + encodeURIComponent(query) + "&page=" + page);

@@ -199,21 +199,6 @@
   ]
  },
  {
-  "id": "adult",
-  "name": "Adult content",
-  "param": "adult",
-  "options": [
-   {
-    "label": "None adult content",
-    "value": "0"
-   },
-   {
-    "label": "Only adult content",
-    "value": "1"
-   }
-  ]
- },
- {
   "id": "status",
   "name": "Status",
   "param": "status[]",
@@ -233,6 +218,54 @@
    {
     "label": "Drop",
     "value": "drop"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "param": "adult",
+  "any": "All",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
    }
   ]
  }

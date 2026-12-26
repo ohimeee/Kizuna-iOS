@@ -1,0 +1,300 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Accion",
+    "value": "accion"
+   },
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Aging",
+    "value": "aging"
+   },
+   {
+    "label": "Aliens",
+    "value": "aliens"
+   },
+   {
+    "label": "Animals",
+    "value": "animals"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "Beasts",
+    "value": "beasts"
+   },
+   {
+    "label": "Blood",
+    "value": "blood"
+   },
+   {
+    "label": "Boys",
+    "value": "boys"
+   },
+   {
+    "label": "chinese",
+    "value": "chinese"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Cultivation",
+    "value": "cultivation"
+   },
+   {
+    "label": "demons",
+    "value": "demons"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Fighting",
+    "value": "fighting"
+   },
+   {
+    "label": "Full Color",
+    "value": "full-color"
+   },
+   {
+    "label": "fun",
+    "value": "fun"
+   },
+   {
+    "label": "Future",
+    "value": "future"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "girl",
+    "value": "girl"
+   },
+   {
+    "label": "Girls",
+    "value": "girls"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Historical",
+    "value": "historical"
+   },
+   {
+    "label": "History",
+    "value": "history"
+   },
+   {
+    "label": "horrow",
+    "value": "horrow"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Long strip",
+    "value": "long-strip"
+   },
+   {
+    "label": "Love",
+    "value": "love"
+   },
+   {
+    "label": "manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Martial arts",
+    "value": "martial-arts"
+   },
+   {
+    "label": "Monsters",
+    "value": "monsters"
+   },
+   {
+    "label": "Murim",
+    "value": "murim"
+   },
+   {
+    "label": "Mystery",
+    "value": "mystery"
+   },
+   {
+    "label": "OP Protagonist",
+    "value": "op-protagonist"
+   },
+   {
+    "label": "Post-Apocalyptic",
+    "value": "post-apocalyptic"
+   },
+   {
+    "label": "Psychological",
+    "value": "psychological"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Ruthless Protagonist",
+    "value": "ruthless-protagonist"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Sci-Fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Sexual Violence",
+    "value": "sexual-violence"
+   },
+   {
+    "label": "shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Smart MC",
+    "value": "smart-mc"
+   },
+   {
+    "label": "Superhero",
+    "value": "superhero"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "System",
+    "value": "system"
+   },
+   {
+    "label": "Thriller",
+    "value": "thriller"
+   },
+   {
+    "label": "Tragedy",
+    "value": "tragedy"
+   },
+   {
+    "label": "Web Comic",
+    "value": "web-comic"
+   },
+   {
+    "label": "Webtoons",
+    "value": "webtoons"
+   },
+   {
+    "label": "Wuxia",
+    "value": "wuxia"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

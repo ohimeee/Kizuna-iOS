@@ -1,0 +1,200 @@
+[
+ {
+  "id": "genre",
+  "name": "التصنيف",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "أكشن",
+    "value": "%d8%a3%d9%83%d8%b4%d9%86"
+   },
+   {
+    "label": "أنمي",
+    "value": "%d8%a3%d9%86%d9%85%d9%8a"
+   },
+   {
+    "label": "أيتشي",
+    "value": "%d8%a3%d9%8a%d8%aa%d8%b4%d9%8a"
+   },
+   {
+    "label": "تاريخي",
+    "value": "%d8%aa%d8%a7%d8%b1%d9%8a%d8%ae%d9%8a"
+   },
+   {
+    "label": "تحري",
+    "value": "%d8%aa%d8%ad%d8%b1%d9%8a"
+   },
+   {
+    "label": "حريم",
+    "value": "%d8%ad%d8%b1%d9%8a%d9%85"
+   },
+   {
+    "label": "خيال عليمي",
+    "value": "%d8%ae%d9%8a%d8%a7%d9%84-%d8%b9%d9%84%d9%8a%d9%85%d9%8a"
+   },
+   {
+    "label": "دانجوشي",
+    "value": "%d8%af%d8%a7%d9%86%d8%ac%d9%88%d8%b4%d9%8a"
+   },
+   {
+    "label": "دراما",
+    "value": "%d8%af%d8%b1%d8%a7%d9%85%d8%a7"
+   },
+   {
+    "label": "رسم",
+    "value": "%d8%b1%d8%b3%d9%85"
+   },
+   {
+    "label": "رعب",
+    "value": "%d8%b1%d8%b9%d8%a8"
+   },
+   {
+    "label": "رومانسي",
+    "value": "%d8%b1%d9%88%d9%85%d8%a7%d9%86%d8%b3%d9%8a"
+   },
+   {
+    "label": "رياضي",
+    "value": "%d8%b1%d9%8a%d8%a7%d8%b6%d9%8a"
+   },
+   {
+    "label": "شريحه حياتيه",
+    "value": "%d8%b4%d8%b1%d9%8a%d8%ad%d9%87-%d8%ad%d9%8a%d8%a7%d8%aa%d9%8a%d9%87"
+   },
+   {
+    "label": "شوجو أي",
+    "value": "%d8%b4%d9%88%d8%ac%d9%88-%d8%a3%d9%8a"
+   },
+   {
+    "label": "طبخ",
+    "value": "%d8%b7%d8%a8%d8%ae"
+   },
+   {
+    "label": "غموض",
+    "value": "%d8%ba%d9%85%d9%88%d8%b6"
+   },
+   {
+    "label": "فانتازيا",
+    "value": "%d9%81%d8%a7%d9%86%d8%aa%d8%a7%d8%b2%d9%8a%d8%a7"
+   },
+   {
+    "label": "كوميدي",
+    "value": "%d9%83%d9%88%d9%85%d9%8a%d8%af%d9%8a"
+   },
+   {
+    "label": "كوميك",
+    "value": "%d9%83%d9%88%d9%85%d9%8a%d9%83"
+   },
+   {
+    "label": "مانجا",
+    "value": "%d9%85%d8%a7%d9%86%d8%ac%d8%a7"
+   },
+   {
+    "label": "مانهو",
+    "value": "%d9%85%d8%a7%d9%86%d9%87%d9%88"
+   },
+   {
+    "label": "مدرسي",
+    "value": "%d9%85%d8%af%d8%b1%d8%b3%d9%8a"
+   },
+   {
+    "label": "مغامرات",
+    "value": "%d9%85%d8%ba%d8%a7%d9%85%d8%b1%d8%a7%d8%aa"
+   },
+   {
+    "label": "موسيقي",
+    "value": "%d9%85%d9%88%d8%b3%d9%8a%d9%82%d9%8a"
+   },
+   {
+    "label": "نفسي",
+    "value": "%d9%86%d9%81%d8%b3%d9%8a"
+   },
+   {
+    "label": "واقعي",
+    "value": "%d9%88%d8%a7%d9%82%d8%b9%d9%8a"
+   },
+   {
+    "label": "ون شوت",
+    "value": "%d9%88%d9%86-%d8%b4%d9%88%d8%aa"
+   },
+   {
+    "label": "يوري",
+    "value": "%d9%8a%d9%88%d8%b1%d9%8a"
+   },
+   {
+    "label": "يوري خفيف",
+    "value": "%d9%8a%d9%88%d8%b1%d9%8a-%d8%ae%d9%81%d9%8a%d9%81"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "الحاله",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "مكتمل",
+    "value": "end"
+   },
+   {
+    "label": "مستمر",
+    "value": "on-going"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "متوقف",
+    "value": "on-hold"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "محتوي للبالغين",
+  "param": "adult",
+  "any": "الكل",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "الترتيب حسب",
+  "param": "m_orderby",
+  "any": "الصلة",
+  "options": [
+   {
+    "label": "سابقاً",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "التقيم",
+    "value": "rating"
+   },
+   {
+    "label": "الاكثر شهره",
+    "value": "trending"
+   },
+   {
+    "label": "الاكثر مشاهده",
+    "value": "views"
+   },
+   {
+    "label": "جديد",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

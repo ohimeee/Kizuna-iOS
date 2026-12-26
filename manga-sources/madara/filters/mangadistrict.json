@@ -2,7 +2,7 @@
  {
   "id": "genre",
   "name": "Genre",
-  "param": "genre[]",
+  "path": "/publication-genre/{value}/",
   "options": [
    {
     "label": "3D",
@@ -393,10 +393,6 @@
     "value": "virtual-reality"
    },
    {
-    "label": "Web Novels",
-    "value": "web-novels"
-   },
-   {
     "label": "Webtoons",
     "value": "webtoons"
    },
@@ -419,79 +415,6 @@
    {
     "label": "Zombies",
     "value": "zombies"
-   }
-  ]
- },
- {
-  "id": "adult",
-  "name": "Adult content",
-  "param": "adult",
-  "options": [
-   {
-    "label": "None adult content",
-    "value": "0"
-   },
-   {
-    "label": "Only adult content",
-    "value": "1"
-   }
-  ]
- },
- {
-  "id": "status",
-  "name": "Status",
-  "param": "status[]",
-  "options": [
-   {
-    "label": "OnGoing",
-    "value": "on-going"
-   },
-   {
-    "label": "Completed",
-    "value": "end"
-   },
-   {
-    "label": "Canceled",
-    "value": "canceled"
-   },
-   {
-    "label": "On Hold",
-    "value": "on-hold"
-   },
-   {
-    "label": "Upcoming",
-    "value": "upcoming"
-   }
-  ]
- },
- {
-  "id": "order",
-  "name": "Order by",
-  "param": "m_orderby",
-  "options": [
-   {
-    "label": "Latest",
-    "value": "latest"
-   },
-   {
-    "label": "A-Z",
-    "value": "alphabet"
-   },
-   {
-    "label": "Rating",
-    "value": "rating"
-   },
-   {
-    "label": "Trending",
-    "value": "trending"
-   },
-   {
-    "label": "Most Views",
-    "value": "views"
-   },
-   {
-    "label": "New",
-    "value": "new-manga"
    }
   ]
  }

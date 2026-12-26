@@ -7,6 +7,8 @@
 //     the most chapters (/manga/page/N?filter=1&order=numc); Latest is /page/N.
 //   * Search: /page/N?search=...&search_by=book_name (a single exact hit can redirect straight to
 //     the title page, which is then returned as the only result).
+//   * Filters: /manga/page/N?filter=1&include={genre}&chapters=&order=&status=0|1|2. The site's text
+//     search ignores all of them, so they only work without one.
 //   * Title page: `h1.heading`, `.author`, `.summary > p`, `.value.status`, `.genres > a`,
 //     cover `div.media div.cover img`; chapters are `tr:has(.chapter)` rows (newest first) with
 //     dates like "Jan-05-2024" in `.update_time`.
@@ -19,11 +21,106 @@ Register(JSON.stringify({
   name: "MangaKatana",
   lang: "en",
   baseUrl: "https://mangakatana.com",
-  version: "1.0.0",
+  version: "1.1.0",
   kind: "manga",
   supportsLatest: true,
   iconUrl: "https://mangakatana.com/favicon.ico",
-  filters: [],
+  filters: [
+    {
+      id: "genre",
+      name: "Genres (when not searching)",
+      options: [
+        { label: "Any", value: "" },
+        { label: "4 koma", value: "4-koma" },
+        { label: "Action", value: "action" },
+        { label: "Adult", value: "adult" },
+        { label: "Adventure", value: "adventure" },
+        { label: "Artbook", value: "artbook" },
+        { label: "Award winning", value: "award-winning" },
+        { label: "Comedy", value: "comedy" },
+        { label: "Cooking", value: "cooking" },
+        { label: "Doujinshi", value: "doujinshi" },
+        { label: "Drama", value: "drama" },
+        { label: "Ecchi", value: "ecchi" },
+        { label: "Erotica", value: "erotica" },
+        { label: "Fantasy", value: "fantasy" },
+        { label: "Gender Bender", value: "gender-bender" },
+        { label: "Gore", value: "gore" },
+        { label: "Harem", value: "harem" },
+        { label: "Historical", value: "historical" },
+        { label: "Horror", value: "horror" },
+        { label: "Isekai", value: "isekai" },
+        { label: "Josei", value: "josei" },
+        { label: "Manhua", value: "manhua" },
+        { label: "Manhwa", value: "manhwa" },
+        { label: "Martial Arts", value: "martial-arts" },
+        { label: "Mecha", value: "mecha" },
+        { label: "Medical", value: "medical" },
+        { label: "Music", value: "music" },
+        { label: "Mystery", value: "mystery" },
+        { label: "One shot", value: "one-shot" },
+        { label: "Overpowered MC", value: "overpowered-mc" },
+        { label: "Psychological", value: "psychological" },
+        { label: "Reincarnation", value: "reincarnation" },
+        { label: "Romance", value: "romance" },
+        { label: "School Life", value: "school-life" },
+        { label: "Sci-fi", value: "sci-fi" },
+        { label: "Seinen", value: "seinen" },
+        { label: "Sexual violence", value: "sexual-violence" },
+        { label: "Shoujo", value: "shoujo" },
+        { label: "Shoujo Ai", value: "shoujo-ai" },
+        { label: "Shounen", value: "shounen" },
+        { label: "Shounen Ai", value: "shounen-ai" },
+        { label: "Slice of Life", value: "slice-of-life" },
+        { label: "Sports", value: "sports" },
+        { label: "Super power", value: "super-power" },
+        { label: "Supernatural", value: "supernatural" },
+        { label: "Survival", value: "survival" },
+        { label: "Time Travel", value: "time-travel" },
+        { label: "Tragedy", value: "tragedy" },
+        { label: "Webtoon", value: "webtoon" },
+        { label: "Yaoi", value: "yaoi" },
+        { label: "Yuri", value: "yuri" },
+      ],
+    },
+    {
+      id: "chapters",
+      name: "Chapters (when not searching)",
+      options: [
+        { label: "1+", value: "" },
+        { label: "=1", value: "e1" },
+        { label: "5+", value: "5" },
+        { label: "10+", value: "10" },
+        { label: "20+", value: "20" },
+        { label: "30+", value: "30" },
+        { label: "50+", value: "50" },
+        { label: "100+", value: "100" },
+        { label: "150+", value: "150" },
+        { label: "200+", value: "200" },
+      ],
+    },
+    {
+      id: "order",
+      name: "Order by (when not searching)",
+      options: [
+        { label: "Any", value: "" },
+        { label: "Latest update", value: "latest" },
+        { label: "New manga", value: "new" },
+        { label: "A-Z", value: "az" },
+        { label: "Number of chapters", value: "numc" },
+      ],
+    },
+    {
+      id: "status",
+      name: "Status (when not searching)",
+      options: [
+        { label: "Any", value: "" },
+        { label: "Cancelled", value: "0" },
+        { label: "Ongoing", value: "1" },
+        { label: "Completed", value: "2" },
+      ],
+    },
+  ],
 }));
 
 var BASE = "https://mangakatana.com";
@@ -62,7 +159,15 @@ function latestNovels(page) {
 }
 
 function searchNovels(query, page, filtersJson) {
-  if (!query) return popularNovels(page);
+  if (!query) {
+    var f = JSON.parse(filtersJson || "{}");
+    if (!f.genre && !f.chapters && !f.order && !f.status) return popularNovels(page);
+    return cards(get(
+      BASE + "/manga/page/" + page + "?filter=1&include_mode=and&chapters=" + encodeURIComponent(f.chapters || "1") +
+        "&order=" + encodeURIComponent(f.order || "latest") +
+        (f.genre ? "&include=" + encodeURIComponent(f.genre) : "") + (f.status ? "&status=" + encodeURIComponent(f.status) : "")
+    ));
+  }
   var html = get(BASE + "/page/" + page + "?search=" + encodeURIComponent(query) + "&search_by=book_name");
   var r = cards(html);
   // One exact match: the site shows that title's page instead of a list.

@@ -1,0 +1,174 @@
+[
+ {
+  "id": "genre",
+  "name": "Género",
+  "param": "genre[]",
+  "any": "Todos",
+  "options": [
+   {
+    "label": "Accion",
+    "value": "7"
+   },
+   {
+    "label": "Aventura",
+    "value": "41"
+   },
+   {
+    "label": "Ciencia Ficción",
+    "value": "38"
+   },
+   {
+    "label": "Comedia",
+    "value": "26"
+   },
+   {
+    "label": "Crianza",
+    "value": "31"
+   },
+   {
+    "label": "Demonios",
+    "value": "39"
+   },
+   {
+    "label": "Drama",
+    "value": "10"
+   },
+   {
+    "label": "Ecchi",
+    "value": "35"
+   },
+   {
+    "label": "Escolar",
+    "value": "6"
+   },
+   {
+    "label": "Fantasía",
+    "value": "33"
+   },
+   {
+    "label": "Girls Love",
+    "value": "37"
+   },
+   {
+    "label": "Harem",
+    "value": "8"
+   },
+   {
+    "label": "Isekai",
+    "value": "32"
+   },
+   {
+    "label": "Magia",
+    "value": "11"
+   },
+   {
+    "label": "Misterio",
+    "value": "27"
+   },
+   {
+    "label": "Monstruos",
+    "value": "34"
+   },
+   {
+    "label": "Reencarnación",
+    "value": "5"
+   },
+   {
+    "label": "Romance",
+    "value": "29"
+   },
+   {
+    "label": "Seinen",
+    "value": "28"
+   },
+   {
+    "label": "Shoujo",
+    "value": "30"
+   },
+   {
+    "label": "Shounen",
+    "value": "36"
+   },
+   {
+    "label": "Tragedia",
+    "value": "40"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Estado",
+  "param": "status",
+  "any": "Todos",
+  "options": [
+   {
+    "label": "Ongoing",
+    "value": "ongoing"
+   },
+   {
+    "label": "Completed",
+    "value": "completed"
+   },
+   {
+    "label": "Hiatus",
+    "value": "hiatus"
+   }
+  ]
+ },
+ {
+  "id": "type",
+  "name": "Tipo",
+  "param": "type",
+  "any": "Todos",
+  "options": [
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Comic",
+    "value": "comic"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Orden",
+  "param": "order",
+  "any": "Predeterminado",
+  "options": [
+   {
+    "label": "A-Z",
+    "value": "title"
+   },
+   {
+    "label": "Z-A",
+    "value": "titlereverse"
+   },
+   {
+    "label": "Actualización",
+    "value": "update"
+   },
+   {
+    "label": "Agregado",
+    "value": "latest"
+   },
+   {
+    "label": "Popular",
+    "value": "popular"
+   }
+  ]
+ }
+]

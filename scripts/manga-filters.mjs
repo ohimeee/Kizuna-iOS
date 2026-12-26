@@ -1,6 +1,7 @@
 // Search filters of the themed manga sites, read from each site's own search form.
 //   node scripts/manga-filters.mjs read <theme> [site id...]    -> <theme>/filters/<id>.json
 //   node scripts/manga-filters.mjs check <theme> [site id...]   -> runs the plugin with each filter's first choices
+//   node scripts/manga-filters.mjs source <theme> [site id...]  -> list, search, title page, chapters, pages, one page image
 // Needs cheerio (NODE_PATH="$(npm root -g)"). One program, three sites at a time, one request at a time
 // per site, no retries. A site that answers with a check, a block or an error is reported and left alone.
 import { createRequire } from "node:module";
@@ -20,6 +21,18 @@ async function request(url, { method = "GET", body, headers = {} } = {}) {
   if (res.headers.get("cf-mitigated") || /_cf_chl_opt|<title>Just a moment/i.test(text.slice(0, 60000))) throw new Error(`asks for a check (${res.status})`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return text;
+}
+
+/** What a page image's address really gives: its type and size. Not saved. */
+async function picture(url, headers) {
+  await new Promise((r) => setTimeout(r, PAUSE));
+  const res = await fetch(url, { headers: { "User-Agent": UA, ...headers }, signal: AbortSignal.timeout(20000) });
+  const b = Buffer.from(await res.arrayBuffer());
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const head = b.toString("latin1", 0, 12);
+  const kind = head.startsWith("\xff\xd8") ? "jpg" : head.includes("PNG") ? "png" : head.endsWith("WEBP") ? "webp" : head.startsWith("GIF") ? "gif" : head.includes("ftypavi") ? "avif" : "";
+  if (!kind || b.length < 2000) throw new Error(`not a picture (${b.length} bytes)`);
+  return `${kind} ${Math.round(b.length / 1024)} KB`;
 }
 
 const clean = (s) => s.replace(/\s+/g, " ").trim();
@@ -83,14 +96,14 @@ async function readSite(theme, s) {
 if (!isMainThread) {
   parentPort.on("message", async ({ url, opts, flag, port }) => {
     let answer;
-    try { answer = { text: await request(url, opts) }; } catch (e) { answer = { error: String(e.message) }; }
+    try { answer = { text: opts?.picture ? await picture(url, opts.headers) : await request(url, opts) }; } catch (e) { answer = { error: String(e.message) }; }
     port.postMessage(answer);
     Atomics.store(new Int32Array(flag), 0, 1);
     Atomics.notify(new Int32Array(flag), 0);
   });
 }
 
-async function checkSites(theme, list) {
+async function checkSites(theme, list, whole) {
   const { MessageChannel, receiveMessageOnPort } = await import("node:worker_threads");
   const cheerio = require("cheerio");
   const worker = new Worker(fileURLToPath(import.meta.url), { workerData });
@@ -122,6 +135,49 @@ async function checkSites(theme, list) {
     vm.runInContext(prelude, ctx);
     vm.runInContext(readFileSync(file, "utf8"), ctx);
     const J = (x) => (typeof x === "string" ? JSON.parse(x) : x);
+    if (whole) {
+      // As a reader would go: the list, a search for the first title, its page, a chapter, a page image.
+      let step = "list";
+      const done = [];
+      try {
+        const listed = J(ctx.source.popularNovels(1)).novels;
+        if (!listed.length) throw new Error("no titles");
+        done.push(`list ${listed.length}`);
+        step = "search";
+        const word = (listed[0].title.match(/[\p{L}\p{M}\p{N}]{4,}/gu) ?? [listed[0].title])[0];
+        const found = J(ctx.source.searchNovels(word, 1, "{}")).novels;
+        done.push(found.some((n) => n.url === listed[0].url) ? "search ok" : `search ${found.length}, first title not in it`);
+        let chapters = [];
+        let why = "";
+        for (const n of listed.slice(0, 5)) {
+          step = "title page";
+          if (!J(ctx.source.novelDetails(n.url)).title) throw new Error("no title");
+          step = "chapters";
+          // One title can have none to read here (a licensed one on MangaDex): the next may.
+          try { chapters = J(ctx.source.chapterList(n.url)); } catch (e) { why = e.message; }
+          if (chapters.length) break;
+        }
+        if (!chapters.length) throw new Error(`none in the first titles${why ? `: ${why}` : ""}`);
+        done.push(`chapters ${chapters.length}`);
+        step = "pages";
+        const pages = J(ctx.source.pageList(chapters[0].url));
+        if (!pages.length) throw new Error("none");
+        done.push(`pages ${pages.length}`);
+        step = "page image";
+        // One can be missing on the site itself: up to three are tried.
+        let last;
+        for (const page of [pages[1] ?? pages[0], pages[0], pages[Math.floor(pages.length / 2)]]) {
+          try {
+            done.push(call(page.url ?? page, { picture: true, headers: { Referer: meta.baseUrl + "/", ...meta.imageHeaders, ...page.headers } }));
+            last = null;
+            break;
+          } catch (e) { last = new Error(`${e.message} ${page.url ?? page}`); }
+        }
+        if (last) throw last;
+        console.log(`WORKS ${meta.id}: ${done.join(", ")}`);
+      } catch (e) { console.log(`FAILS ${meta.id} at ${step}: ${String(e.message).split("\n")[0].slice(0, 140)}${done.length ? ` (before that: ${done.join(", ")})` : ""}`); }
+      continue;
+    }
     const urls = (f) => J(ctx.source.searchNovels("", 1, JSON.stringify(f))).novels.map((n) => n.url);
     const line = [];
     let plain = [];
@@ -160,6 +216,6 @@ if (isMainThread) {
         } catch (e) { console.log(`${s.id}: ${e.cause?.code ?? e.message}`); }
       }
     }));
-  } else if (mode === "check") await checkSites(theme, theme === "hand" ? only.map((i) => `manga-sources/${i}.js`) : list.map((s) => `${dir}/${s.id}.js`));
-  else console.log("usage: node scripts/manga-filters.mjs read|check <theme> [site id...]");
+  } else if (mode === "check" || mode === "source") await checkSites(theme, theme === "hand" ? only.map((i) => `manga-sources/${i}.js`) : list.map((s) => `${dir}/${s.id}.js`), mode === "source");
+  else console.log("usage: node scripts/manga-filters.mjs read|check|source <theme> [site id...]");
 }

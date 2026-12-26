@@ -1,0 +1,168 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "action",
+    "value": "action"
+   },
+   {
+    "label": "adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "boys",
+    "value": "boys"
+   },
+   {
+    "label": "childhood friends",
+    "value": "childhood-friends"
+   },
+   {
+    "label": "chinese",
+    "value": "chinese"
+   },
+   {
+    "label": "comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "drama",
+    "value": "drama"
+   },
+   {
+    "label": "ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "enemy",
+    "value": "enemy"
+   },
+   {
+    "label": "fighting",
+    "value": "fighting"
+   },
+   {
+    "label": "fun",
+    "value": "fun"
+   },
+   {
+    "label": "girl",
+    "value": "girl"
+   },
+   {
+    "label": "historical",
+    "value": "historical"
+   },
+   {
+    "label": "horrow",
+    "value": "horrow"
+   },
+   {
+    "label": "manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "marriage",
+    "value": "marriage"
+   },
+   {
+    "label": "romance",
+    "value": "romance"
+   },
+   {
+    "label": "school",
+    "value": "school"
+   },
+   {
+    "label": "smut",
+    "value": "smut"
+   },
+   {
+    "label": "university",
+    "value": "university"
+   },
+   {
+    "label": "workplace",
+    "value": "workplace"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "param": "adult",
+  "any": "All",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "any": "Relevance",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

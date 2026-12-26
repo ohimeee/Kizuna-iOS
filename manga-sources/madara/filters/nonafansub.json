@@ -1,0 +1,160 @@
+[
+ {
+  "id": "genre",
+  "name": "Tür",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Dram",
+    "value": "dram"
+   },
+   {
+    "label": "Fantastik",
+    "value": "fantastik"
+   },
+   {
+    "label": "Feminen Erkek Dostluğu",
+    "value": "femerk"
+   },
+   {
+    "label": "Güncel Seriler",
+    "value": "guncel-seriler"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Komedi",
+    "value": "komedi"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Maskülen Erkek Dostluğu",
+    "value": "maserk"
+   },
+   {
+    "label": "Maskülen Kız Dostluğu",
+    "value": "maskiz"
+   },
+   {
+    "label": "Müzik",
+    "value": "muzik"
+   },
+   {
+    "label": "Nona'nın Tehlikelileri",
+    "value": "nonanin-tehlikelileri"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   },
+   {
+    "label": "Okul Hayatı",
+    "value": "okul-hayati"
+   },
+   {
+    "label": "Omegaverse",
+    "value": "omegaverse"
+   },
+   {
+    "label": "Psikoloji",
+    "value": "psikoloji"
+   },
+   {
+    "label": "Romantik",
+    "value": "romantik"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Spor",
+    "value": "spor"
+   },
+   {
+    "label": "Tamamlanan Seriler",
+    "value": "tamamlanan-seriler"
+   },
+   {
+    "label": "Tarihsel",
+    "value": "tarihsel"
+   },
+   {
+    "label": "Trajedi",
+    "value": "trajedi"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Durumu",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Devam Ediyor",
+    "value": "on-going"
+   },
+   {
+    "label": "Tamamlandı",
+    "value": "end"
+   },
+   {
+    "label": "İptal Edildi",
+    "value": "canceled"
+   },
+   {
+    "label": "Durduruldu",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sıralama",
+  "any": "İlgililik",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "En Son",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Puan",
+    "value": "rating"
+   },
+   {
+    "label": "Popüler",
+    "value": "trending"
+   },
+   {
+    "label": "En Çok Okunan",
+    "value": "views"
+   },
+   {
+    "label": "Yeni",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

@@ -1,0 +1,180 @@
+[
+ {
+  "id": "genre",
+  "name": "Gênero",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "18+",
+    "value": "18"
+   },
+   {
+    "label": "Ação",
+    "value": "acao"
+   },
+   {
+    "label": "Adulto",
+    "value": "adulto"
+   },
+   {
+    "label": "Aventura",
+    "value": "aventura"
+   },
+   {
+    "label": "Bahei (GL)",
+    "value": "yuri"
+   },
+   {
+    "label": "Comédia",
+    "value": "comedia"
+   },
+   {
+    "label": "Cotidiano",
+    "value": "cotidiano"
+   },
+   {
+    "label": "Danmei (BL)",
+    "value": "yaoi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Escolar",
+    "value": "escolar"
+   },
+   {
+    "label": "Guidevers",
+    "value": "guidevers"
+   },
+   {
+    "label": "Histórico",
+    "value": "historico"
+   },
+   {
+    "label": "Kuaichuan",
+    "value": "isekai"
+   },
+   {
+    "label": "Omegaverso",
+    "value": "omegaverso"
+   },
+   {
+    "label": "Psicológico",
+    "value": "psicologico"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Shaonü",
+    "value": "shaonu"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shounen-ai",
+    "value": "shounen-ai"
+   },
+   {
+    "label": "Sobrenatural",
+    "value": "sobrenatural"
+   },
+   {
+    "label": "Terror",
+    "value": "terror"
+   },
+   {
+    "label": "Wuxia",
+    "value": "wuxia"
+   },
+   {
+    "label": "Xianxia",
+    "value": "fantasia"
+   },
+   {
+    "label": "Yanqing",
+    "value": "hetero"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Em curso",
+    "value": "on-going"
+   },
+   {
+    "label": "Concluído",
+    "value": "end"
+   },
+   {
+    "label": "Cancelado",
+    "value": "canceled"
+   },
+   {
+    "label": "Em Espera",
+    "value": "on-hold"
+   },
+   {
+    "label": "Próximos",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Conteúdo adulto",
+  "any": "Todos",
+  "param": "adult",
+  "options": [
+   {
+    "label": "Nenhum conteúdo adulto",
+    "value": "0"
+   },
+   {
+    "label": "Apenas conteúdo adulto",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Ordenar por",
+  "any": "Relevância",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Recentes",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Avaliação",
+    "value": "rating"
+   },
+   {
+    "label": "Tendência",
+    "value": "trending"
+   },
+   {
+    "label": "Visualizações",
+    "value": "views"
+   },
+   {
+    "label": "Novos",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

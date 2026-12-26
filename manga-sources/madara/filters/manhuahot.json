@@ -1,0 +1,132 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Adult",
+    "value": "adult-1"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure-1"
+   },
+   {
+    "label": "BL",
+    "value": "bl"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy-1"
+   },
+   {
+    "label": "Drama",
+    "value": "drama-1"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy-1"
+   },
+   {
+    "label": "Historical",
+    "value": "historical-1"
+   },
+   {
+    "label": "Manga",
+    "value": "mangas"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhuas"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwas"
+   },
+   {
+    "label": "Romance",
+    "value": "romances"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life-s"
+   },
+   {
+    "label": "Shounen Ai",
+    "value": "shounen-ai-s"
+   },
+   {
+    "label": "Soft Yaoi",
+    "value": "soft-yaoi-s"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon-s"
+   },
+   {
+    "label": "Yaoi",
+    "value": "yaoi-s"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "any": "Relevance",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

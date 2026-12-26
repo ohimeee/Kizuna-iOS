@@ -1,0 +1,196 @@
+[
+ {
+  "id": "genre",
+  "name": "Tür",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Aksiyon",
+    "value": "aksiyon"
+   },
+   {
+    "label": "Başka Gerçeklik",
+    "value": "baska-gerceklik"
+   },
+   {
+    "label": "Büyü",
+    "value": "buyu"
+   },
+   {
+    "label": "Canavar",
+    "value": "canavar"
+   },
+   {
+    "label": "Doğaüstü Olaylar",
+    "value": "dogaustu-olaylar"
+   },
+   {
+    "label": "Dram",
+    "value": "dram"
+   },
+   {
+    "label": "Erkeklerin Aşkı",
+    "value": "erkeklerin-aski"
+   },
+   {
+    "label": "Fantastik",
+    "value": "fantastik"
+   },
+   {
+    "label": "Gerilim",
+    "value": "gerilim"
+   },
+   {
+    "label": "Gizem",
+    "value": "gizem"
+   },
+   {
+    "label": "Günlük Hayat",
+    "value": "gunluk-hayat"
+   },
+   {
+    "label": "Hayatta Kalma",
+    "value": "hayatta-kalma"
+   },
+   {
+    "label": "Hayvanlar",
+    "value": "hayvanlar"
+   },
+   {
+    "label": "İntikam",
+    "value": "intikam"
+   },
+   {
+    "label": "Kızların Aşkı",
+    "value": "kizlarin-aski"
+   },
+   {
+    "label": "Komedi",
+    "value": "komedi"
+   },
+   {
+    "label": "Korku",
+    "value": "korku"
+   },
+   {
+    "label": "Macera",
+    "value": "macera"
+   },
+   {
+    "label": "Mistik",
+    "value": "mistik"
+   },
+   {
+    "label": "Müzikal",
+    "value": "muzikal"
+   },
+   {
+    "label": "Okul Hayatı",
+    "value": "okul-hayati"
+   },
+   {
+    "label": "Omegaverse",
+    "value": "omegaverse"
+   },
+   {
+    "label": "Psikolojik",
+    "value": "psikolojik"
+   },
+   {
+    "label": "Reenkarnayson",
+    "value": "reenkarnayson"
+   },
+   {
+    "label": "Roman",
+    "value": "roman"
+   },
+   {
+    "label": "Romantik",
+    "value": "romantik"
+   },
+   {
+    "label": "Tarihi",
+    "value": "tarihi"
+   },
+   {
+    "label": "Trajedi",
+    "value": "trajedi"
+   },
+   {
+    "label": "Yetişkin",
+    "value": "yetiskin"
+   },
+   {
+    "label": "Zamanda Yolculuk",
+    "value": "zamanda-yolculuk"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Durum",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Devam Eden",
+    "value": "on-going"
+   },
+   {
+    "label": "Tamamlandı",
+    "value": "end"
+   },
+   {
+    "label": "İptal edildi",
+    "value": "canceled"
+   },
+   {
+    "label": "Beklemede",
+    "value": "on-hold"
+   },
+   {
+    "label": "Yaklaşan",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Yetişkinlere yönelik içerik",
+  "any": "Tümü",
+  "param": "adult",
+  "options": [
+   {
+    "label": "Yetişkinlere uygun içerik yok",
+    "value": "0"
+   },
+   {
+    "label": "Yalnızca yetişkinlere yönelik içerik",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sıralama",
+  "any": "İlgililik",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "En son",
+    "value": "latest"
+   },
+   {
+    "label": "A'dan Z'ye",
+    "value": "alphabet"
+   },
+   {
+    "label": "Trendler",
+    "value": "trending"
+   },
+   {
+    "label": "Yeni",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

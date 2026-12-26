@@ -1,0 +1,334 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "any": "ทั้งหมด",
+  "options": [
+   {
+    "label": "Action",
+    "value": "2"
+   },
+   {
+    "label": "Adult",
+    "value": "59"
+   },
+   {
+    "label": "Adventure",
+    "value": "3"
+   },
+   {
+    "label": "Comedy",
+    "value": "12"
+   },
+   {
+    "label": "Drama",
+    "value": "13"
+   },
+   {
+    "label": "Ecchi",
+    "value": "60"
+   },
+   {
+    "label": "Fantasy",
+    "value": "4"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "61"
+   },
+   {
+    "label": "Harem",
+    "value": "23"
+   },
+   {
+    "label": "Historical",
+    "value": "16"
+   },
+   {
+    "label": "Horror",
+    "value": "31"
+   },
+   {
+    "label": "Josei",
+    "value": "64"
+   },
+   {
+    "label": "Kakao",
+    "value": "65"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "17"
+   },
+   {
+    "label": "Mature",
+    "value": "49"
+   },
+   {
+    "label": "Mystery",
+    "value": "32"
+   },
+   {
+    "label": "Psychological",
+    "value": "55"
+   },
+   {
+    "label": "Romance",
+    "value": "47"
+   },
+   {
+    "label": "School Life",
+    "value": "29"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "19"
+   },
+   {
+    "label": "Seinen",
+    "value": "35"
+   },
+   {
+    "label": "Shoujo",
+    "value": "66"
+   },
+   {
+    "label": "Shounen",
+    "value": "5"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "67"
+   },
+   {
+    "label": "Sports",
+    "value": "70"
+   },
+   {
+    "label": "Supernatural",
+    "value": "33"
+   },
+   {
+    "label": "Tragedy",
+    "value": "56"
+   },
+   {
+    "label": "Webtoon",
+    "value": "71"
+   },
+   {
+    "label": "กีฬา",
+    "value": "72"
+   },
+   {
+    "label": "จอมมาร",
+    "value": "382"
+   },
+   {
+    "label": "ชีวิตประจำวัน",
+    "value": "73"
+   },
+   {
+    "label": "ชีวิตในโรงเรียน",
+    "value": "52"
+   },
+   {
+    "label": "ดราม่า",
+    "value": "26"
+   },
+   {
+    "label": "ดันเจี้ยน",
+    "value": "62"
+   },
+   {
+    "label": "ดีต่อใจ",
+    "value": "75"
+   },
+   {
+    "label": "ตลก",
+    "value": "41"
+   },
+   {
+    "label": "ต่างโลก",
+    "value": "38"
+   },
+   {
+    "label": "ทะลึ่ง",
+    "value": "76"
+   },
+   {
+    "label": "ประวัติศาสตร์",
+    "value": "77"
+   },
+   {
+    "label": "ผจญภัย",
+    "value": "8"
+   },
+   {
+    "label": "พระเอกเกิดใหม่",
+    "value": "39"
+   },
+   {
+    "label": "พระเอกเทพ",
+    "value": "6"
+   },
+   {
+    "label": "ฟุตบอล",
+    "value": "78"
+   },
+   {
+    "label": "ภัยภิบัติ",
+    "value": "79"
+   },
+   {
+    "label": "มังงะจีน",
+    "value": "27"
+   },
+   {
+    "label": "มังงะญี่ปุ่น",
+    "value": "20"
+   },
+   {
+    "label": "มังงะเกาหลี",
+    "value": "10"
+   },
+   {
+    "label": "ย้อนยุค",
+    "value": "44"
+   },
+   {
+    "label": "ย้อนเวลา",
+    "value": "80"
+   },
+   {
+    "label": "ระบบ",
+    "value": "7"
+   },
+   {
+    "label": "ล้างแค้น",
+    "value": "18"
+   },
+   {
+    "label": "ลึกลับ",
+    "value": "393"
+   },
+   {
+    "label": "ศิลปะการต่อสู้-แอคชั่น",
+    "value": "11"
+   },
+   {
+    "label": "สยองขวัญ",
+    "value": "81"
+   },
+   {
+    "label": "ฮาเร็ม",
+    "value": "24"
+   },
+   {
+    "label": "เกมส์",
+    "value": "82"
+   },
+   {
+    "label": "เวทมนตร์",
+    "value": "83"
+   },
+   {
+    "label": "เหนือธรรมชาติ",
+    "value": "84"
+   },
+   {
+    "label": "แก้แค้น",
+    "value": "85"
+   },
+   {
+    "label": "แฟนตาซี",
+    "value": "9"
+   },
+   {
+    "label": "โรแมนติก",
+    "value": "86"
+   },
+   {
+    "label": "ไซฟาย",
+    "value": "87"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status",
+  "any": "ทั้งหมด",
+  "options": [
+   {
+    "label": "Ongoing",
+    "value": "ongoing"
+   },
+   {
+    "label": "Completed",
+    "value": "completed"
+   },
+   {
+    "label": "Hiatus",
+    "value": "hiatus"
+   }
+  ]
+ },
+ {
+  "id": "type",
+  "name": "Type",
+  "param": "type",
+  "any": "ทั้งหมด",
+  "options": [
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Comic",
+    "value": "comic"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "order",
+  "any": "Default",
+  "options": [
+   {
+    "label": "A-Z",
+    "value": "title"
+   },
+   {
+    "label": "Z-A",
+    "value": "titlereverse"
+   },
+   {
+    "label": "Update",
+    "value": "update"
+   },
+   {
+    "label": "Added",
+    "value": "latest"
+   },
+   {
+    "label": "Popular",
+    "value": "popular"
+   }
+  ]
+ }
+]

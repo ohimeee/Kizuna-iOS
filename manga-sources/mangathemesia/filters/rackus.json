@@ -3,6 +3,7 @@
   "id": "genre",
   "name": "Genre",
   "param": "genre[]",
+  "any": "All",
   "options": [
    {
     "label": "Action",
@@ -106,6 +107,7 @@
   "id": "status",
   "name": "Status",
   "param": "status",
+  "any": "All",
   "options": [
    {
     "label": "Ongoing",
@@ -125,6 +127,7 @@
   "id": "type",
   "name": "Type",
   "param": "type",
+  "any": "All",
   "options": [
    {
     "label": "Manga",
@@ -150,8 +153,9 @@
  },
  {
   "id": "order",
-  "name": "Order",
+  "name": "Order by",
   "param": "order",
+  "any": "Default",
   "options": [
    {
     "label": "A-Z",

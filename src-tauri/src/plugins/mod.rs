@@ -468,6 +468,26 @@ mod tests {
         }
     }
 
+    /// Every manga source of the iOS index loads in the app's own engine, as the entry says it is, with
+    /// filters the app can show.
+    #[test]
+    fn all_manga_sources_load() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../manga-sources");
+        let index: Vec<IndexEntry> = serde_json::from_str(&std::fs::read_to_string(root.join("index.json")).unwrap()).unwrap();
+        for e in &index {
+            let file = e.file_url.split("/manga-sources/").nth(1).unwrap();
+            let info = load_info(&root.join(file)).unwrap_or_else(|err| panic!("{file}: {err:#}"));
+            assert_eq!((&info.name, &info.version, info.kind.as_str()), (&e.name, &e.version, "manga"), "{file}");
+            let mut ids = std::collections::HashSet::new();
+            for f in &info.filters {
+                assert!(ids.insert(&f.id) && !f.name.is_empty(), "{file}: filter {}", f.id);
+                let values: std::collections::HashSet<_> = f.options.iter().map(|o| &o.value).collect();
+                assert!(f.options.len() > 1 && values.len() == f.options.len(), "{file}: choices of {}", f.id);
+                assert!(f.options.iter().all(|o| !o.label.trim().is_empty()), "{file}: a choice of {} has no name", f.id);
+            }
+        }
+    }
+
     #[test]
     fn id_matches_mihon_scheme() {
         // Deterministic, positive, and case-insensitive on the plugin id.

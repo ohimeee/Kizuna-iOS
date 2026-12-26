@@ -1,0 +1,77 @@
+[
+ {
+  "id": "status",
+  "name": "Durumu",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "Devam Ediyor",
+    "value": "on-going"
+   },
+   {
+    "label": "Tamamlanan Seriler",
+    "value": "end"
+   },
+   {
+    "label": "Çizgi Romanlar",
+    "value": "canceled"
+   },
+   {
+    "label": "One Shot",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "adult",
+  "name": "Adult content",
+  "any": "All",
+  "param": "adult",
+  "options": [
+   {
+    "label": "None adult content",
+    "value": "0"
+   },
+   {
+    "label": "Only adult content",
+    "value": "1"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Sıralama",
+  "any": "İlgililik",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "En Sondan",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Oylama",
+    "value": "rating"
+   },
+   {
+    "label": "Popüler",
+    "value": "trending"
+   },
+   {
+    "label": "En Çok Okunan",
+    "value": "views"
+   },
+   {
+    "label": "Yeni",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

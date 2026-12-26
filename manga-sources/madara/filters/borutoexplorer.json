@@ -1,0 +1,49 @@
+[
+ {
+  "id": "genre",
+  "name": "Gênero",
+  "path": "/manga-genre/{value}/",
+  "options": [
+   {
+    "label": "Databook",
+    "value": "databook"
+   },
+   {
+    "label": "Hiden",
+    "value": "hiden"
+   },
+   {
+    "label": "HQ",
+    "value": "hq"
+   },
+   {
+    "label": "Infobook",
+    "value": "infobook"
+   },
+   {
+    "label": "Jinraiden",
+    "value": "jinraiden"
+   },
+   {
+    "label": "Mangá Chibi (SD)",
+    "value": "manga-chibi-sd"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   },
+   {
+    "label": "Retsuden",
+    "value": "retsuden"
+   },
+   {
+    "label": "Shinden",
+    "value": "shinden"
+   },
+   {
+    "label": "Shōnen",
+    "value": "shonen"
+   }
+  ]
+ }
+]

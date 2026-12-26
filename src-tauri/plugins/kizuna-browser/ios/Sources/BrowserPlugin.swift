@@ -67,7 +67,10 @@ enum StatusBar {
     let name = NSStringFromClass(cls)
     if installed.contains(name) { return }
     let selector = #selector(getter: UIViewController.prefersStatusBarHidden)
-    let block: @convention(block) (AnyObject) -> Bool = { _ in StatusBar.hidden }
+    // On its side an iPhone has no status bar (iOS's own default, which this override replaces).
+    let block: @convention(block) (AnyObject) -> Bool = { me in
+      StatusBar.hidden || (me as? UIViewController)?.traitCollection.verticalSizeClass == .compact
+    }
     let imp = imp_implementationWithBlock(block)
     let types = "B@:"
     if !class_addMethod(cls, selector, imp, types) {
@@ -251,6 +254,33 @@ class BrowserPlugin: Plugin {
   /// showing below it. Capacitor's default too.
   override func load(webview: WKWebView) {
     webview.scrollView.contentInsetAdjustmentBehavior = .never
+    appView = webview
+    DispatchQueue.main.async { [self] in
+      UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+      turning = NotificationCenter.default.addObserver(
+        forName: UIDevice.orientationDidChangeNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        // Once the turn has settled, and again in case it was a slow one.
+        for wait in [0.35, 1.2] {
+          DispatchQueue.main.asyncAfter(deadline: .now() + wait) { self?.passSafeArea() }
+        }
+      }
+    }
+  }
+
+  private weak var appView: WKWebView?
+  private var turning: NSObjectProtocol?
+
+  /// After turning the phone, the page's env(safe-area-inset-*) sometimes kept the upright values:
+  /// room for a status bar that's gone, and none beside the camera. So the page gets the window's
+  /// real ones (app.css reads them through --safe-*).
+  private func passSafeArea() {
+    guard let view = appView, let window = view.window else { return }
+    let i = window.safeAreaInsets
+    let set = [("top", i.top), ("right", i.right), ("bottom", i.bottom), ("left", i.left)]
+      .map { "s.setProperty('--safe-\($0.0)','\(Int($0.1.rounded()))px')" }
+      .joined(separator: ";")
+    view.evaluateJavaScript("(()=>{const s=document.documentElement.style;\(set)})()", completionHandler: nil)
   }
 
   private func keyWindow() -> UIWindow? {

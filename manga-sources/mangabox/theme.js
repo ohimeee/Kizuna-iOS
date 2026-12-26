@@ -6,6 +6,9 @@
 //   * Lists: /manga-list/{hot|latest}-manga?page=N, items `div.list-comic-item-wrap` (title
 //     `h3 a`, cover `img[data-src]`); "Last(N)" in the pager gives the page count.
 //     Search: /search/story/{words_joined_by_underscores}?page=N (same items).
+//   * Filters: /genre/{genre|all}?filter=1..9&page=N (same items). The number is the site's
+//     Type and Status in one: newest 1, latest 4, top read 7; +1 completed, +2 ongoing. A text
+//     search takes none of them.
 //   * Title page: `ul.manga-info-text li` rows ("Author(s) :", "Status :", "Genres :"), cover in
 //     `div.manga-info-pic img`, summary in `#contentBox`.
 //   * Chapters: JSON API /api/manga/{slug}/chapters?limit=1000&offset=N (newest first).
@@ -19,6 +22,36 @@
 var S = SITE;
 var BASE = S.baseUrl.replace(/\/+$/, "");
 
+// The site's own filters (mangabox/filters/<id>.json): names, order and choices as on the site.
+// The `path` filter ("/genre/{value}/") picks the page; the values of "type" and "state" go into
+// its `filter` number.
+var FILTERS = S.filters || [];
+
+function appFilters() {
+  return FILTERS.map(function (f) {
+    return { id: f.id, name: f.name, options: [{ label: f.any || "Any", value: "" }].concat(f.options) };
+  });
+}
+
+var TYPES = { newest: 1, latest: 4, topview: 7 };
+var STATES = { completed: 1, ongoing: 2 };
+
+/** The genre page with what was picked ("/genre/action?filter=5"), "" when nothing was. */
+function picked(filtersJson) {
+  var values = JSON.parse(filtersJson || "{}");
+  var path = "";
+  var by = {};
+  FILTERS.forEach(function (f) {
+    var v = values[f.id];
+    if (!v) return;
+    if (f.path) path = f.path.replace("{value}", v).replace(/\/$/, ""); // the site's links end without one
+    else by[f.param] = v;
+  });
+  if (!path && !by.type && !by.state) return "";
+  path = path || "/genre/all";
+  return by.type || by.state ? path + "?filter=" + ((TYPES[by.type] || TYPES.latest) + (STATES[by.state] || 0)) : path;
+}
+
 Register(JSON.stringify({
   id: S.id,
   name: S.name,
@@ -28,7 +61,7 @@ Register(JSON.stringify({
   kind: "manga",
   supportsLatest: true,
   iconUrl: BASE + "/favicon.ico",
-  filters: [],
+  filters: appFilters(),
 }));
 
 function get(url) {
@@ -57,7 +90,8 @@ function slugOf(url) {
 }
 
 function cards(html) {
-  var item = "div.list-comic-item-wrap";
+  // Search results have a layout of their own.
+  var item = Html.selectAttr(html, "div.list-comic-item-wrap h3 a", "href") ? "div.list-comic-item-wrap" : "div.story_item";
   var hrefs = Html.selectAllAttr(html, item + " h3 a", "href");
   var titles = Html.selectAllText(html, item + " h3 a");
   var lazy = Html.selectAllAttr(html, item + " img", "data-src");
@@ -68,7 +102,8 @@ function cards(html) {
     out.push({ title: titles[i] || "Untitled", url: rel(hrefs[i]), cover: cover ? abs(cover) : null });
   }
   var last = /Last\((\d+)\)/.exec(html);
-  return { items: out, lastPage: last ? Number(last[1]) : 1 };
+  var more = Html.selectAllText(html, "div.group_page a[href]").indexOf("Next") >= 0;
+  return { items: out, lastPage: last ? Number(last[1]) : more ? Infinity : 1 };
 }
 
 function listing(path, page) {
@@ -85,7 +120,10 @@ function latestNovels(page) {
 }
 
 function searchNovels(query, page, filtersJson) {
-  if (!query) return popularNovels(page);
+  if (!query) {
+    var pick = picked(filtersJson);
+    return pick ? listing(pick, page) : popularNovels(page);
+  }
   // The site joins search words with underscores and drops punctuation.
   var words = query.toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).join("_");
   return listing("/search/story/" + encodeURIComponent(words), page);

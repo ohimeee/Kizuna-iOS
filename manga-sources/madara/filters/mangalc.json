@@ -1,0 +1,336 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adult",
+    "value": "adult"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Comic",
+    "value": "comic"
+   },
+   {
+    "label": "Comics",
+    "value": "comics"
+   },
+   {
+    "label": "Cooking",
+    "value": "cooking"
+   },
+   {
+    "label": "Crossover",
+    "value": "croosover"
+   },
+   {
+    "label": "Demon",
+    "value": "demon"
+   },
+   {
+    "label": "Dojin",
+    "value": "dojin"
+   },
+   {
+    "label": "Doujinshi",
+    "value": "doujinshi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "Grume",
+    "value": "grume"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Hentai",
+    "value": "hentai"
+   },
+   {
+    "label": "Historical",
+    "value": "historical"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Indonesian",
+    "value": "indonesian"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Light Novel",
+    "value": "ligth-novel"
+   },
+   {
+    "label": "Magic",
+    "value": "magic"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manhwa Hentai",
+    "value": "manhwa-hentai"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "martial-arts"
+   },
+   {
+    "label": "Mature",
+    "value": "mature"
+   },
+   {
+    "label": "Mecha",
+    "value": "mecha"
+   },
+   {
+    "label": "Murim",
+    "value": "murim"
+   },
+   {
+    "label": "Mystery",
+    "value": "mystery"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   },
+   {
+    "label": "One Shot",
+    "value": "one-shot"
+   },
+   {
+    "label": "Psychological",
+    "value": "psychological"
+   },
+   {
+    "label": "Reincarnation",
+    "value": "reincarnation"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shoujo Ai",
+    "value": "shoujo-ai"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Shounen Ai",
+    "value": "shounen-ai"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Smut",
+    "value": "smut"
+   },
+   {
+    "label": "Sport",
+    "value": "sport"
+   },
+   {
+    "label": "Sports",
+    "value": "sports"
+   },
+   {
+    "label": "Superhero",
+    "value": "superhero"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "Thriller",
+    "value": "thriller"
+   },
+   {
+    "label": "Tragedy",
+    "value": "tragedy"
+   },
+   {
+    "label": "Vietnamese",
+    "value": "vietnamese"
+   },
+   {
+    "label": "Webtoon",
+    "value": "webtoon"
+   },
+   {
+    "label": "Webtoons",
+    "value": "webtoons"
+   },
+   {
+    "label": "Yaoi",
+    "value": "yaoi"
+   },
+   {
+    "label": "Yuri",
+    "value": "yuri"
+   },
+   {
+    "label": "Zombie",
+    "value": "zombie"
+   },
+   {
+    "label": "การ์ตูนที่จบแล้ว",
+    "value": "%e0%b8%81%e0%b8%b2%e0%b8%a3%e0%b9%8c%e0%b8%95%e0%b8%b9%e0%b8%99%e0%b8%97%e0%b8%b5%e0%b9%88%e0%b8%88%e0%b8%9a%e0%b9%81%e0%b8%a5%e0%b9%89%e0%b8%a7"
+   },
+   {
+    "label": "ชีวิตในโรงเรียน",
+    "value": "%e0%b8%8a%e0%b8%b1%e0%b8%a7%e0%b8%b4%e0%b8%95%e0%b9%83%e0%b8%99%e0%b9%82%e0%b8%a3%e0%b8%87%e0%b9%80%e0%b8%a3%e0%b8%b5%e0%b8%a2%e0%b8%99"
+   },
+   {
+    "label": "ชีวิตประจำวัน",
+    "value": "%e0%b8%8a%e0%b8%b5%e0%b8%a7%e0%b8%b4%e0%b8%95%e0%b8%9b%e0%b8%a3%e0%b8%b0%e0%b8%88%e0%b8%b3%e0%b8%a7%e0%b8%b1%e0%b8%99"
+   },
+   {
+    "label": "ตลก",
+    "value": "%e0%b8%95%e0%b8%a5%e0%b8%81"
+   },
+   {
+    "label": "เหนือธรรมชาติ",
+    "value": "%e0%b9%80%e0%b8%ab%e0%b8%99%e0%b8%b7%e0%b8%ad%e0%b8%98%e0%b8%a3%e0%b8%a3%e0%b8%a1%e0%b8%8a%e0%b8%b2%e0%b8%95%e0%b8%b4"
+   },
+   {
+    "label": "แฟนตาซี",
+    "value": "%e0%b9%81%e0%b8%9f%e0%b8%99%e0%b8%95%e0%b8%b2%e0%b8%8b%e0%b8%b5"
+   },
+   {
+    "label": "โรแมนติก",
+    "value": "%e0%b9%82%e0%b8%a3%e0%b9%81%e0%b8%a1%e0%b8%99%e0%b8%95%e0%b8%b4%e0%b8%81"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status[]",
+  "options": [
+   {
+    "label": "OnGoing",
+    "value": "on-going"
+   },
+   {
+    "label": "Completed",
+    "value": "end"
+   },
+   {
+    "label": "Canceled",
+    "value": "canceled"
+   },
+   {
+    "label": "On Hold",
+    "value": "on-hold"
+   },
+   {
+    "label": "Upcoming",
+    "value": "upcoming"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order by",
+  "any": "Relevance",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   },
+   {
+    "label": "Rating",
+    "value": "rating"
+   },
+   {
+    "label": "Trending",
+    "value": "trending"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "New",
+    "value": "new-manga"
+   }
+  ]
+ }
+]

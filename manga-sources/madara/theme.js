@@ -176,6 +176,8 @@ function searchNovels(query, page, filtersJson) {
   }
   var html = get(BASE + "/page/" + page + "/?s=" + encodeURIComponent(query) + "&post_type=wp-manga" + (pick ? pick.params : ""));
   var novels = cards(html, "div.c-tabs-item__content", "div.tab-thumb");
+  // Some sites show search results like their lists.
+  if (!novels.length) novels = cards(html, "div.page-item-detail", "div.item-thumb");
   return { novels: novels, hasNextPage: novels.length >= 10 };
 }
 
@@ -199,7 +201,12 @@ function novelDetails(url) {
   var unique = people.filter(function (p, i) { return p && people.indexOf(p) === i; });
   var cover = images(html, "div.summary_image img")[0];
   return {
-    title: Html.selectOwnText(html, "div.post-title h1") || Html.selectText(html, "div.post-title h1, div.post-title h3"),
+    title:
+      Html.selectOwnText(html, "div.post-title h1") ||
+      Html.selectText(html, "div.post-title h1, div.post-title h3") ||
+      Html.selectText(html, "#manga-title h1, div.mtp-head h1") ||
+      // Restyled title pages: the browser tab's "Nano Machine – Site name".
+      Html.selectText(html, "head title").split(/\s[\u2013\u2014|]\s/)[0].trim(),
     cover: cover ? fullSize(cover) : null,
     author: unique.join(", ") || null,
     description:
