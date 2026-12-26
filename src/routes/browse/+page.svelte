@@ -119,6 +119,12 @@
       (e) => ofKind(e.kind) && (!q || e.name.toLowerCase().includes(q)) && (showNsfw || !e.nsfw || installedVersion(e.id) !== undefined),
     ),
   ));
+  /** Installed, but taken off the list since (the site shut down): without a row of their own there was
+   *  no way to uninstall them. Not when the list has nothing of this kind: then it just didn't load. */
+  const delisted = $derived.by(() => {
+    const listed = (index ?? []).filter((e) => ofKind(e.kind));
+    return listed.length ? shownSources.filter((s) => s.pluginId && !listed.some((e) => e.id === s.pluginId)) : [];
+  });
   const hiddenNsfw = $derived((index ?? []).filter((e) => ofKind(e.kind) && e.nsfw && installedVersion(e.id) === undefined).length);
   const split = $derived(splitPinned(shownSources, settings.values.pinnedSources));
   const hasSources = $derived(sources.valid.some((s) => ofKind(s.kind)));
@@ -236,6 +242,27 @@
           {#if !showNsfw}<span class="muted body-small">({hiddenNsfw} hidden)</span>{/if}
         </label>
       {/if}
+      {#if delisted.length}
+        <h2 class="section label-large">No longer available</h2>
+        <p class="body-small muted gone">These sites shut down or stopped working. To keep following a title, open it and {isMobile ? "tap" : "click"} Migrate.</p>
+        <ul class="list">
+          {#each delisted as s (s.id)}
+            <li class="row">
+              <SourceIcon url={s.iconUrl} />
+              <div class="text">
+                <div class="body-large">{s.name}</div>
+                <div class="body-small muted">{s.lang.toUpperCase()} · {s.version}</div>
+              </div>
+              {#if busy[s.pluginId]}
+                <div class="spinner small"></div>
+              {:else}
+                <button class="icon-btn" title="Uninstall" onclick={() => uninstall(s.pluginId, s.name)}><Icon name="delete" /></button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+        <h2 class="section label-large">All sources</h2>
+      {/if}
       <ul class="list">
         {#each shownIndex as e (e.id)}
           {@const v = installedVersion(e.id)}
@@ -268,6 +295,7 @@
 </div>
 
 <style>
+  .gone { margin: 0; padding: 0 24px 4px; }
   .search {
     width: min(320px, 40vw);
   }

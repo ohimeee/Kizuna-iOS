@@ -159,6 +159,32 @@ const tests = [
     check("the chip counts it", /Filter \(1\)/.test(await p.locator(".chips").innerText()), await p.locator(".chips").innerText());
   }),
 
+  () => test("26 a source taken off the list", { path: "/browse", ready: "a.row", answers: () => {
+    const src = (id, name, kind = "novel") => ({ id, pluginId: id, name, lang: "en", baseUrl: "https://example.com", version: "1.0.0", supportsLatest: true, iconUrl: null, file: `${id}.js`, kind, error: null, filters: [] });
+    let installed = [src("royalroad", "Royal Road"), src("gone", "NovelFire"), src("mangadex", "MangaDex", "manga"), src("inumanga", "Inu Manga", "manga")];
+    return {
+      sources_installed: () => installed,
+      sources_index: () => [{ id: "royalroad", name: "Royal Road", lang: "en", version: "1.0.0", fileUrl: "", iconUrl: null, kind: "novel", sourceId: "1" }, { id: "mangadex", name: "MangaDex", lang: "en", version: "1.0.0", fileUrl: "", iconUrl: null, kind: "manga", sourceId: "2" }],
+      source_uninstall: ({ sourceId }) => { installed = installed.filter((s) => s.id !== sourceId); return null; },
+    };
+  } }, async ({ p, check, shot }) => {
+    await p.getByRole("button", { name: "Extensions" }).tap();
+    await p.getByText("No longer available").waitFor();
+    const row = p.locator("li.row", { hasText: "NovelFire" });
+    check("it still has a row, apart from the list", (await row.count()) === 1 && (await p.locator("li.row", { hasText: "Royal Road" }).count()) === 1);
+    await shot("source-no-longer-available");
+    await row.getByRole("button", { name: "Uninstall" }).tap();
+    await p.getByText("No longer available").waitFor({ state: "detached" });
+    check("and can be uninstalled", (await row.count()) === 0);
+    await p.getByRole("button", { name: "Manga", exact: true }).tap();
+    await p.getByText("No longer available").waitFor();
+    const manga = p.locator("li.row", { hasText: "Inu Manga" });
+    check("manga too, without the novel ones", (await manga.count()) === 1 && (await p.locator("li.row", { hasText: "Royal Road" }).count()) === 0);
+    await manga.getByRole("button", { name: "Uninstall" }).tap();
+    await p.getByText("No longer available").waitFor({ state: "detached" });
+    check("a manga one can be uninstalled", (await manga.count()) === 0 && (await p.locator("li.row", { hasText: "MangaDex" }).count()) === 1);
+  }),
+
   () => test("4 auto-scroll", { path: "/reader/1014", settings: { autoScroll: true, autoScrollSpeed: 10 }, ready: "article" }, async ({ p, check, shot }) => {
     const moves = async () => { const a = await scrollTop(p, ".page"); await p.waitForTimeout(400); return (await scrollTop(p, ".page")) - a; };
     check("scrolls by itself", (await moves()) > 20);
