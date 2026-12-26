@@ -77,6 +77,12 @@ impl HttpClient {
             crate::browser::remember_host(url);
             return via_browser(&headers);
         }
+        // An error page from the site's proxy is not the page the plugin asked for: parsed as one
+        // it reads as "no chapters".
+        if is_gateway_error(status) && !crate::browser::is_challenge(status, cf.as_deref(), &text) {
+            let host = Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_else(|| "the site".into());
+            anyhow::bail!("Couldn't reach {}: {SITE_DOWN} {status})", host.trim_start_matches("www."));
+        }
         Ok(text)
     }
 
@@ -167,6 +173,19 @@ impl HttpClient {
     }
 }
 
+const SITE_DOWN: &str = "the site is down (HTTP";
+
+/// Statuses a proxy (Cloudflare's 520-527 included) sends when the site behind it doesn't answer.
+fn is_gateway_error(status: u16) -> bool {
+    matches!(status, 502..=504 | 520..=527)
+}
+
+/// Whether a plugin call failed because the site didn't answer at all (timed out, or its proxy
+/// said so), so asking it for more right away is pointless.
+pub fn is_site_down(error: &str) -> bool {
+    error.contains("connection timed out") || error.contains(SITE_DOWN)
+}
+
 /// Turns reqwest's nested transport errors into one readable line, e.g.
 /// "Couldn't reach azurechronicles.com: connection timed out".
 fn friendly_error(e: reqwest::Error) -> anyhow::Error {
@@ -217,4 +236,32 @@ fn parse_headers(headers_json: &str) -> Result<HeaderMap> {
         map.insert(HeaderName::from_bytes(k.as_bytes())?, HeaderValue::from_str(&value)?);
     }
     Ok(map)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Read, Write};
+
+    /// A local server that answers one request with `status` and an HTML page.
+    fn serve(status: &'static str) -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/book", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            let (mut s, _) = listener.accept().unwrap();
+            let _ = s.read(&mut [0; 4096]);
+            let body = "<html><title>page</title></html>";
+            let _ = write!(s, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        });
+        url
+    }
+
+    #[test]
+    fn gateway_error_pages_are_errors_not_content() {
+        let err = HTTP.get(&serve("522 Origin timed out"), "{}").unwrap_err();
+        assert!(is_site_down(&format!("{err:#}")), "{err:#}");
+        // Plugins read other error bodies themselves (rate limits, API errors).
+        assert!(HTTP.get(&serve("404 Not Found"), "{}").unwrap().contains("page"));
+        assert!(!is_site_down("the source returned no chapters, so the ones you have were kept"));
+    }
 }

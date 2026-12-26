@@ -361,12 +361,15 @@ pub struct LibraryUpdateResult {
 pub async fn library_update(state: Shared<'_>) -> CmdResult<LibraryUpdateResult> {
     blocking(&state, |s| {
         let mut res = LibraryUpdateResult { new_chapters: 0, checked: 0, errors: vec![] };
+        // Sites that didn't answer for an earlier title: their other titles aren't asked for.
+        let mut down = std::collections::HashSet::new();
         for item in s.db.library()? {
             let n = item.novel;
             // Never refreshed here (e.g. imported from a phone backup): also fetch details once,
             // since a backup's cover URL may be long gone from the site (HTTP 410).
             let details = n.last_update == 0;
             let outcome = (|| -> anyhow::Result<usize> {
+                anyhow::ensure!(!down.contains(&n.source_id), "skipped: the site isn't answering");
                 if n.kind == "manga" && !is_js_source(s, &n.source_id) {
                     return manga_refresh(s, &n, details, true);
                 }
@@ -380,7 +383,13 @@ pub async fn library_update(state: Shared<'_>) -> CmdResult<LibraryUpdateResult>
             res.checked += 1;
             match outcome {
                 Ok(c) => res.new_chapters += c,
-                Err(e) => res.errors.push(format!("{}: {e:#}", n.title)),
+                Err(e) => {
+                    let e = format!("{e:#}");
+                    if plugins::http::is_site_down(&e) {
+                        down.insert(n.source_id.clone());
+                    }
+                    res.errors.push(format!("{}: {e}", n.title));
+                }
             }
         }
         Ok(res)

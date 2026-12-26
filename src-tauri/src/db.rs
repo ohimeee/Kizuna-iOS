@@ -451,6 +451,11 @@ impl Db {
         let mut conn = self.conn();
         let tx = conn.transaction()?;
         let had_any: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM chapters WHERE novel_id = ?1)", [novel_id], |r| r.get(0))?;
+        // A source that suddenly lists nothing has failed (an error page, a changed layout):
+        // deleting every chapter would take the read marks, positions and history with it.
+        if fetched.is_empty() && had_any {
+            anyhow::bail!("the source returned no chapters, so the ones you have were kept");
+        }
         let now = now_ms();
         let mut new_count = 0;
         {
@@ -882,6 +887,9 @@ mod tests {
         db.sync_chapters(id, &[ch("b"), ch("c")]).unwrap();
         assert_eq!(db.chapters(id).unwrap().len(), 2, "dropped chapter removed");
         assert_eq!(db.history(10).unwrap().len(), 0, "history cascades with the chapter");
+
+        assert!(db.sync_chapters(id, &[]).is_err(), "an empty list is a failed fetch");
+        assert_eq!(db.chapters(id).unwrap().len(), 2, "and deletes nothing");
         let _ = std::fs::remove_file(dir);
     }
 }
