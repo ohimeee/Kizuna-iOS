@@ -40,5 +40,16 @@
   {"id": "tonizutoon", "name": "TonizuToon", "baseUrl": "https://tonizu.top", "lang": "tr", "nsfw": true},
   {"id": "tortugaceviri", "name": "Tortuga Ceviri", "baseUrl": "https://tortugaceviri.com", "lang": "tr"},
   {"id": "ruahapchanhday", "name": "Rùa Hấp Chanh Dây", "baseUrl": "https://ruahapchanhday2.com", "lang": "vi", "nsfw": true},
-  {"id": "truyentuoitho", "name": "TruyenTuoiTho", "baseUrl": "https://truyentuoitho.com", "lang": "vi"}
+  {"id": "truyentuoitho", "name": "TruyenTuoiTho", "baseUrl": "https://truyentuoitho.com", "lang": "vi"},
+  {"id": "grabberzone", "name": "Grabber Zone", "baseUrl": "https://grabber.zone", "lang": "all", "mangaPath": "comics"},
+  {"id": "kissmangain", "name": "Kissmanga.in", "baseUrl": "https://kissmanga.in", "mangaPath": "kissmanga", "nsfw": true},
+  {"id": "manhuahot", "name": "ManhuaHot", "baseUrl": "https://manhuahot.com"},
+  {"id": "manhwatop", "name": "Manhwatop", "baseUrl": "https://manhwatop.com", "nsfw": true},
+  {"id": "yakshacomics", "name": "YakshaComics", "baseUrl": "https://yakshacomics.com"},
+  {"id": "ragnarokscanlation", "name": "Ragnarok Scanlation", "baseUrl": "https://ragnarokscanlation.org", "lang": "es", "mangaPath": "series"},
+  {"id": "marmota", "name": "Marmota", "baseUrl": "https://marmota.me", "lang": "es", "mangaPath": "comic"},
+  {"id": "hadesnofansub", "name": "Hades no Fansub", "baseUrl": "https://lectorhades.latamtoon.com", "lang": "es", "mangaPath": "tmo", "nsfw": true},
+  {"id": "kmansin09", "name": "Kmansin09", "baseUrl": "https://kmansin09.top", "lang": "ja"},
+  {"id": "mangalc", "name": "Manga-Lc", "baseUrl": "https://manga-lc.net", "lang": "th", "nsfw": true},
+  {"id": "diamondfansub", "name": "DiamondFansub", "baseUrl": "https://diamondfansub.com", "lang": "tr", "mangaPath": "seri"}
 ]

@@ -24,5 +24,7 @@
   {"id": "toomtammanga", "name": "ToomTam-Manga", "baseUrl": "https://toomtam-manga.com", "lang": "th", "nsfw": true},
   {"id": "tsundokutraducoes", "name": "Tsundoku Traduções", "baseUrl": "https://tsundoku.com.br", "lang": "pt-BR", "nsfw": true},
   {"id": "uchuujinprojects", "name": "Uchuujin Projects", "baseUrl": "https://uchuujinmangas.com", "lang": "es", "nsfw": true},
-  {"id": "undertranslations", "name": "UnderTranslations", "baseUrl": "https://undertranslations.com", "lang": "es"}
+  {"id": "undertranslations", "name": "UnderTranslations", "baseUrl": "https://undertranslations.com", "lang": "es"},
+  {"id": "erosscans", "name": "Scythe Scans", "baseUrl": "https://scythescans.com"},
+  {"id": "novatoon", "name": "Novatoon", "baseUrl": "https://novatoon.com"}
 ]

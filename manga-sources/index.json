@@ -389,6 +389,98 @@
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=truyentuoitho.com"
   },
   {
+    "id": "grabberzone",
+    "name": "Grabber Zone",
+    "lang": "all",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/grabberzone.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=grabber.zone"
+  },
+  {
+    "id": "kissmangain",
+    "name": "Kissmanga.in",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/kissmangain.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=kissmanga.in",
+    "nsfw": true
+  },
+  {
+    "id": "manhuahot",
+    "name": "ManhuaHot",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/manhuahot.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=manhuahot.com"
+  },
+  {
+    "id": "manhwatop",
+    "name": "Manhwatop",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/manhwatop.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=manhwatop.com",
+    "nsfw": true
+  },
+  {
+    "id": "yakshacomics",
+    "name": "YakshaComics",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/yakshacomics.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=yakshacomics.com"
+  },
+  {
+    "id": "ragnarokscanlation",
+    "name": "Ragnarok Scanlation",
+    "lang": "es",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/ragnarokscanlation.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=ragnarokscanlation.org"
+  },
+  {
+    "id": "marmota",
+    "name": "Marmota",
+    "lang": "es",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/marmota.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=marmota.me"
+  },
+  {
+    "id": "hadesnofansub",
+    "name": "Hades no Fansub",
+    "lang": "es",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/hadesnofansub.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=lectorhades.latamtoon.com",
+    "nsfw": true
+  },
+  {
+    "id": "kmansin09",
+    "name": "Kmansin09",
+    "lang": "ja",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/kmansin09.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=kmansin09.top"
+  },
+  {
+    "id": "mangalc",
+    "name": "Manga-Lc",
+    "lang": "th",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/mangalc.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=manga-lc.net",
+    "nsfw": true
+  },
+  {
+    "id": "diamondfansub",
+    "name": "DiamondFansub",
+    "lang": "tr",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/madara/diamondfansub.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=diamondfansub.com"
+  },
+  {
     "id": "mangabat",
     "name": "Mangabat",
     "lang": "en",
@@ -636,5 +728,21 @@
     "version": "1.2.0",
     "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/undertranslations.js",
     "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=undertranslations.com"
+  },
+  {
+    "id": "erosscans",
+    "name": "Scythe Scans",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/erosscans.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=scythescans.com"
+  },
+  {
+    "id": "novatoon",
+    "name": "Novatoon",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/mangathemesia/novatoon.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=novatoon.com"
   }
 ]
