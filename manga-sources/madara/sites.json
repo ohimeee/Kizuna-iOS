@@ -49,5 +49,6 @@
   {"id": "hadesnofansub", "name": "Hades no Fansub", "baseUrl": "https://lectorhades.latamtoon.com", "lang": "es", "mangaPath": "tmo", "nsfw": true},
   {"id": "kmansin09", "name": "Kmansin09", "baseUrl": "https://kmansin09.top", "lang": "ja"},
   {"id": "mangalc", "name": "Manga-Lc", "baseUrl": "https://manga-lc.net", "lang": "th", "nsfw": true},
-  {"id": "diamondfansub", "name": "DiamondFansub", "baseUrl": "https://diamondfansub.com", "lang": "tr", "mangaPath": "seri"}
+  {"id": "diamondfansub", "name": "DiamondFansub", "baseUrl": "https://diamondfansub.com", "lang": "tr", "mangaPath": "seri"},
+  {"id": "aquamanga", "name": "Aqua Manga", "baseUrl": "https://aquamanga.io"}
 ]

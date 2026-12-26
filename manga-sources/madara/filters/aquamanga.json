@@ -1,0 +1,468 @@
+[
+ {
+  "id": "order",
+  "name": "Order by",
+  "param": "m_orderby",
+  "options": [
+   {
+    "label": "Latest",
+    "value": "latest"
+   },
+   {
+    "label": "Popular",
+    "value": "popular"
+   },
+   {
+    "label": "Most Views",
+    "value": "views"
+   },
+   {
+    "label": "Newest",
+    "value": "new-manga"
+   },
+   {
+    "label": "A-Z",
+    "value": "alphabet"
+   }
+  ]
+ },
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre",
+  "options": [
+   {
+    "label": "Academy",
+    "value": "academy"
+   },
+   {
+    "label": "Action",
+    "value": "action"
+   },
+   {
+    "label": "Adaptation",
+    "value": "adaptation"
+   },
+   {
+    "label": "Adult",
+    "value": "adult"
+   },
+   {
+    "label": "Adventure",
+    "value": "adventure"
+   },
+   {
+    "label": "Aliens",
+    "value": "aliens"
+   },
+   {
+    "label": "Animals",
+    "value": "animals"
+   },
+   {
+    "label": "Award Winning",
+    "value": "award-winning"
+   },
+   {
+    "label": "Boys' Love",
+    "value": "boys-love"
+   },
+   {
+    "label": "Cheat Systems",
+    "value": "cheat-systems"
+   },
+   {
+    "label": "Comedy",
+    "value": "comedy"
+   },
+   {
+    "label": "Cooking",
+    "value": "cooking"
+   },
+   {
+    "label": "Crazy MC",
+    "value": "crazy-mc"
+   },
+   {
+    "label": "Crime",
+    "value": "crime"
+   },
+   {
+    "label": "Cultivation",
+    "value": "cultivation"
+   },
+   {
+    "label": "Delinquents",
+    "value": "delinquents"
+   },
+   {
+    "label": "Demons",
+    "value": "demons"
+   },
+   {
+    "label": "Doujinshi",
+    "value": "doujinshi"
+   },
+   {
+    "label": "Drama",
+    "value": "drama"
+   },
+   {
+    "label": "Dungeons",
+    "value": "dungeons"
+   },
+   {
+    "label": "Ecchi",
+    "value": "ecchi"
+   },
+   {
+    "label": "Erotica",
+    "value": "erotica"
+   },
+   {
+    "label": "Fantasy",
+    "value": "fantasy"
+   },
+   {
+    "label": "Fighting",
+    "value": "fighting"
+   },
+   {
+    "label": "Full Color",
+    "value": "full-color"
+   },
+   {
+    "label": "Game",
+    "value": "game"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "gender-bender"
+   },
+   {
+    "label": "Genderswap",
+    "value": "genderswap"
+   },
+   {
+    "label": "Ghosts",
+    "value": "ghosts"
+   },
+   {
+    "label": "Gore",
+    "value": "gore"
+   },
+   {
+    "label": "Harem",
+    "value": "harem"
+   },
+   {
+    "label": "Hidden power",
+    "value": "hidden-power"
+   },
+   {
+    "label": "Historical",
+    "value": "historical"
+   },
+   {
+    "label": "Horror",
+    "value": "horror"
+   },
+   {
+    "label": "Hunters",
+    "value": "hunters"
+   },
+   {
+    "label": "Isekai",
+    "value": "isekai"
+   },
+   {
+    "label": "Josei",
+    "value": "josei"
+   },
+   {
+    "label": "Long Strip",
+    "value": "long-strip"
+   },
+   {
+    "label": "Mafia",
+    "value": "mafia"
+   },
+   {
+    "label": "Magic",
+    "value": "magic"
+   },
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "martial-arts"
+   },
+   {
+    "label": "Mature",
+    "value": "mature"
+   },
+   {
+    "label": "Mecha",
+    "value": "mecha"
+   },
+   {
+    "label": "Medical",
+    "value": "medical"
+   },
+   {
+    "label": "Military",
+    "value": "military"
+   },
+   {
+    "label": "Monster Girls",
+    "value": "monster-girls"
+   },
+   {
+    "label": "Monsters",
+    "value": "monsters"
+   },
+   {
+    "label": "Murim",
+    "value": "murim"
+   },
+   {
+    "label": "Music",
+    "value": "music"
+   },
+   {
+    "label": "Mystery",
+    "value": "mystery"
+   },
+   {
+    "label": "Necromancer",
+    "value": "necromancer"
+   },
+   {
+    "label": "Ninja",
+    "value": "ninja"
+   },
+   {
+    "label": "Office Workers",
+    "value": "office-workers"
+   },
+   {
+    "label": "Official Colored",
+    "value": "official-colored"
+   },
+   {
+    "label": "Op protagonist",
+    "value": "op-protagonist"
+   },
+   {
+    "label": "OP-MC",
+    "value": "op-mc"
+   },
+   {
+    "label": "Overpowered",
+    "value": "overpowered"
+   },
+   {
+    "label": "Philosophical",
+    "value": "philosophical"
+   },
+   {
+    "label": "Police",
+    "value": "police"
+   },
+   {
+    "label": "Pornographic",
+    "value": "pornographic"
+   },
+   {
+    "label": "Post-Apocalyptic",
+    "value": "post-apocalyptic"
+   },
+   {
+    "label": "Psychological",
+    "value": "psychological"
+   },
+   {
+    "label": "R-18",
+    "value": "r-18"
+   },
+   {
+    "label": "Rebirth",
+    "value": "rebirth"
+   },
+   {
+    "label": "Regression",
+    "value": "regression"
+   },
+   {
+    "label": "Reincarnation",
+    "value": "reincarnation"
+   },
+   {
+    "label": "Returner",
+    "value": "returner"
+   },
+   {
+    "label": "Revenge",
+    "value": "revenge"
+   },
+   {
+    "label": "Reverse Harem",
+    "value": "reverse-harem"
+   },
+   {
+    "label": "Romance",
+    "value": "romance"
+   },
+   {
+    "label": "Safe",
+    "value": "safe"
+   },
+   {
+    "label": "School Life",
+    "value": "school-life"
+   },
+   {
+    "label": "Sci-Fi",
+    "value": "sci-fi"
+   },
+   {
+    "label": "Seinen",
+    "value": "seinen"
+   },
+   {
+    "label": "Sexual Violence",
+    "value": "sexual-violence"
+   },
+   {
+    "label": "Shoujo",
+    "value": "shoujo"
+   },
+   {
+    "label": "Shounen",
+    "value": "shounen"
+   },
+   {
+    "label": "Shounen Ai",
+    "value": "shounen-ai"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "slice-of-life"
+   },
+   {
+    "label": "Smart MC",
+    "value": "smart-mc"
+   },
+   {
+    "label": "Sports",
+    "value": "sports"
+   },
+   {
+    "label": "Suggestive",
+    "value": "suggestive"
+   },
+   {
+    "label": "Super Power",
+    "value": "super-power"
+   },
+   {
+    "label": "Superhero",
+    "value": "superhero"
+   },
+   {
+    "label": "Supernatural",
+    "value": "supernatural"
+   },
+   {
+    "label": "Survival",
+    "value": "survival"
+   },
+   {
+    "label": "System",
+    "value": "system"
+   },
+   {
+    "label": "Thriller",
+    "value": "thriller"
+   },
+   {
+    "label": "Time Travel",
+    "value": "time-travel"
+   },
+   {
+    "label": "Tower",
+    "value": "tower"
+   },
+   {
+    "label": "Tragedy",
+    "value": "tragedy"
+   },
+   {
+    "label": "Vampire",
+    "value": "vampire"
+   },
+   {
+    "label": "Vampires",
+    "value": "vampires"
+   },
+   {
+    "label": "Video Game",
+    "value": "video-game"
+   },
+   {
+    "label": "Video Games",
+    "value": "video-games"
+   },
+   {
+    "label": "Villainess",
+    "value": "villainess"
+   },
+   {
+    "label": "Violence",
+    "value": "violence"
+   },
+   {
+    "label": "Virtual Reality",
+    "value": "virtual-reality"
+   },
+   {
+    "label": "Voilence",
+    "value": "voilence"
+   },
+   {
+    "label": "Web Comic",
+    "value": "web-comic"
+   },
+   {
+    "label": "Webcomic",
+    "value": "webcomic"
+   },
+   {
+    "label": "Webtoons",
+    "value": "webtoons"
+   },
+   {
+    "label": "Wuxia",
+    "value": "wuxia"
+   },
+   {
+    "label": "Yaoi",
+    "value": "yaoi"
+   },
+   {
+    "label": "Zombies",
+    "value": "zombies"
+   }
+  ]
+ }
+]
