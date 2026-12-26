@@ -1,0 +1,178 @@
+[
+ {
+  "id": "genre",
+  "name": "Genre",
+  "param": "genre[]",
+  "options": [
+   {
+    "label": "Action",
+    "value": "2"
+   },
+   {
+    "label": "Adventure",
+    "value": "15"
+   },
+   {
+    "label": "Comedy",
+    "value": "24"
+   },
+   {
+    "label": "Cooking",
+    "value": "58"
+   },
+   {
+    "label": "Drama",
+    "value": "3"
+   },
+   {
+    "label": "Fantasy",
+    "value": "16"
+   },
+   {
+    "label": "Gender Bender",
+    "value": "26"
+   },
+   {
+    "label": "Historical",
+    "value": "28"
+   },
+   {
+    "label": "Isekai",
+    "value": "59"
+   },
+   {
+    "label": "Josei",
+    "value": "18"
+   },
+   {
+    "label": "Martial Arts",
+    "value": "39"
+   },
+   {
+    "label": "Mature",
+    "value": "46"
+   },
+   {
+    "label": "Mecha",
+    "value": "34"
+   },
+   {
+    "label": "Mystery",
+    "value": "4"
+   },
+   {
+    "label": "Romance",
+    "value": "5"
+   },
+   {
+    "label": "School Life",
+    "value": "10"
+   },
+   {
+    "label": "Sci-fi",
+    "value": "30"
+   },
+   {
+    "label": "Seinen",
+    "value": "6"
+   },
+   {
+    "label": "Shoujo",
+    "value": "49"
+   },
+   {
+    "label": "Shounen",
+    "value": "11"
+   },
+   {
+    "label": "Slice of Life",
+    "value": "32"
+   },
+   {
+    "label": "Sports",
+    "value": "12"
+   },
+   {
+    "label": "Supernatural",
+    "value": "7"
+   },
+   {
+    "label": "Virtual Reality",
+    "value": "60"
+   }
+  ]
+ },
+ {
+  "id": "status",
+  "name": "Status",
+  "param": "status",
+  "options": [
+   {
+    "label": "Ongoing",
+    "value": "ongoing"
+   },
+   {
+    "label": "Completed",
+    "value": "completed"
+   },
+   {
+    "label": "Hiatus",
+    "value": "hiatus"
+   }
+  ]
+ },
+ {
+  "id": "type",
+  "name": "Type",
+  "param": "type",
+  "options": [
+   {
+    "label": "Manga",
+    "value": "manga"
+   },
+   {
+    "label": "Manhwa",
+    "value": "manhwa"
+   },
+   {
+    "label": "Manhua",
+    "value": "manhua"
+   },
+   {
+    "label": "Comic",
+    "value": "comic"
+   },
+   {
+    "label": "Novel",
+    "value": "novel"
+   }
+  ]
+ },
+ {
+  "id": "order",
+  "name": "Order",
+  "param": "order",
+  "options": [
+   {
+    "label": "A-Z",
+    "value": "title"
+   },
+   {
+    "label": "Z-A",
+    "value": "titlereverse"
+   },
+   {
+    "label": "Update",
+    "value": "update"
+   },
+   {
+    "label": "Added",
+    "value": "latest"
+   },
+   {
+    "label": "Popular",
+    "value": "popular"
+   }
+  ]
+ }
+]
