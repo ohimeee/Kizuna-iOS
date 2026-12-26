@@ -101,8 +101,9 @@ Tick items as they land. Each phase ends with something testable in the CI Simul
 ## 0.2.0: Android's and Desktop's work on iPhone
 - [x] Merged Desktop 0.5.0 / Android 1.4.0; iOS keeps its manga sources, build files, Select button and opening at the last read chapter
 - [x] Backups, library list and logs through the iOS save and share sheets, pages to Photos, sites in an in-app page, reload when iOS stops the web page (Swift: compiles only on a Mac builder)
-- [x] Everything listed in `docs/releases/0.2.0.md`, checked in the WebKit preview: `scripts/test-ios-ui.mjs` (106 checks), `scripts/test-manga-gestures.mjs` (33)
-- [ ] Appetize and iPhone pass: sheets that scroll, `kimg://` covers, save / share / Photos / Files, adding a font, start time, downloads around a real suspension
+- [x] Everything listed in `docs/releases/0.2.0.md`, checked in the WebKit preview: `scripts/test-ios-ui.mjs` (116 checks), `scripts/test-manga-gestures.mjs` (33)
+- [x] Appetize (iOS 17.2, 2026-12-26): reading, dark panels, filters, downloads and their order, backup and restore, in-app pages, Aqua Manga, turning the phone. After a turn iOS kept giving the page (and the window) the old way's margins: `app.css` now places them by how the phone is held
+- [ ] On an iPhone: update over 0.1.1, save / share / Photos by long press, adding a font, downloads around a real suspension
 - [ ] Off on iOS for now: sync, app lock, Clear cookies, Wi-Fi only, rotation lock
 
 ## Later
