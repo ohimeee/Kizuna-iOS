@@ -18,6 +18,9 @@ const vite = spawn(`npx vite dev --port ${PORT} --strictPort`, { env: { ...proce
 const results = [];
 const PORTRAIT = { viewport: { width: 393, height: 852 }, safe: { top: 59, bottom: 34, left: 0, right: 0 } };
 const LANDSCAPE = { viewport: { width: 852, height: 393 }, safe: { top: 0, bottom: 21, left: 59, right: 59 } };
+// What iOS gave the app on Appetize after a turn: the margins of the way it was held before.
+const TURNED = { viewport: LANDSCAPE.viewport, safe: PORTRAIT.safe };
+const TURNED_BACK = { viewport: PORTRAIT.viewport, safe: LANDSCAPE.safe };
 
 /** Runs in the page before anything else: safe areas, pictures for kimg:// URLs, touch helpers. */
 function inPage({ safe, settings }) {
@@ -26,7 +29,7 @@ function inPage({ safe, settings }) {
   const ready = () => {
     const root = document.documentElement;
     if (!root) return void setTimeout(ready);
-    for (const [k, v] of Object.entries(safe)) root.style.setProperty(`--safe-${k}`, `${v}px`);
+    for (const [k, v] of Object.entries(safe)) root.style.setProperty(`--inset-${k}`, `${v}px`);
     const svg = (n) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1200" viewBox="0 0 800 1200"><rect width="800" height="1200" fill="hsl(${n * 45} 40% 70%)"/><text x="400" y="600" font-size="160" text-anchor="middle">${n}</text></svg>`)}`;
     window.__kimg = [];
     const swap = () => {
@@ -624,6 +627,26 @@ const tests = [
     await p.getByRole("button", { name: /Settings/ }).tap();
     await shot("landscape-manga-settings");
   }),
+  ...[["on its side", TURNED, { top: "0px", right: "59px", left: "59px", bottom: "21px" }], ["upright again", TURNED_BACK, { top: "59px", right: "0px", left: "0px", bottom: "21px" }]].map(([n, at, want]) => () =>
+    test(`27 turned, old margins, ${n}`, { at, path: "/reader/1014", ready: "article" }, async ({ p, check, shot }) => {
+      await p.touchscreen.tap(at.viewport.width / 2, 200);
+      await p.waitForTimeout(400);
+      const got = await p.evaluate(() => {
+        const d = document.body.appendChild(document.createElement("div"));
+        d.style.cssText = "position:fixed;padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)";
+        const c = getComputedStyle(d);
+        const v = { top: c.paddingTop, right: c.paddingRight, left: c.paddingLeft, bottom: c.paddingBottom };
+        d.remove();
+        return v;
+      });
+      check("margins follow the way it's held", Object.keys(want).every((k) => got[k] === want[k]), JSON.stringify(got));
+      const [set, seek, bar] = [await p.getByRole("button", { name: /Settings/ }).boundingBox(), await p.locator(".chrome.seek").boundingBox(), await p.locator(".chrome.top").boundingBox()];
+      check("the seek bar is below the settings button", seek.y >= set.y + set.height && bar.height === 64 + parseInt(want.top), JSON.stringify({ set, seek, bar }));
+      await shot(`turned-${n.replace(/\W+/g, "-")}`);
+      await p.getByRole("button", { name: /Settings/ }).tap();
+      await p.waitForTimeout(300);
+      check("the settings button opens the settings", (await p.locator('[role="dialog"], .panel, .sheet').count()) > 0);
+    })),
 ];
 
 const t0 = Date.now();

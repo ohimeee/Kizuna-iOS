@@ -5,10 +5,33 @@
    Android's WebView before 140 reports wrong insets, so MainActivity sets --safe-* itself from
    the real window insets; iOS and desktop keep the browser's values (0 on desktop). */
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --safe-left: env(safe-area-inset-left, 0px);
-  --safe-right: env(safe-area-inset-right, 0px);
+  --inset-top: env(safe-area-inset-top, 0px);
+  --inset-bottom: env(safe-area-inset-bottom, 0px);
+  --inset-left: env(safe-area-inset-left, 0px);
+  --inset-right: env(safe-area-inset-right, 0px);
+  --safe-top: var(--inset-top);
+  --safe-bottom: var(--inset-bottom);
+  --safe-left: var(--inset-left);
+  --safe-right: var(--inset-right);
+}
+
+/* iPhone: after a turn, iOS can keep giving the margins of the way it was held before (upright ones
+   on its side: room for a status bar that's gone, none beside the camera). The camera's margin is the
+   same size both ways, so take it from whichever edge has it and put it where the camera now is. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root.ios {
+    --safe-top: 0px;
+    --safe-left: max(var(--inset-left), var(--inset-top));
+    --safe-right: max(var(--inset-right), var(--inset-top));
+    --safe-bottom: min(var(--inset-bottom), 21px);
+  }
+}
+@media (orientation: portrait) {
+  :root.ios {
+    --safe-top: max(var(--inset-top), var(--inset-left));
+    --safe-left: 0px;
+    --safe-right: 0px;
+  }
 }
 
 @font-face {
