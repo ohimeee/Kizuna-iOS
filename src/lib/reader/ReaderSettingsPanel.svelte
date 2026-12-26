@@ -1,6 +1,6 @@
 <script lang="ts">
   // Reader settings, LNReader-style Reader / General tabs (same options as the Android sheet;
-  // no TTS by request). A side drawer on desktop; on Android phones a bottom sheet that leaves the
+  // no TTS by request). A side drawer on desktop; on phones a bottom sheet that leaves the
   // page in view, to see what a change does (like the manga reader's, ReaderSheets.kt).
   import Icon from "$lib/components/Icon.svelte";
   import ColourSliders from "$lib/components/ColourSliders.svelte";
@@ -9,7 +9,7 @@
   import { customFontCss, customFontFile, customFonts, fontName } from "$lib/reader/customFonts.svelte";
   import { contrast, isHex } from "$lib/colour";
   import { READER_LIMITS, READER_THEMES, readerColours, settings, type ReaderFont, type ReaderTheme, type TextAlign } from "$lib/settings.svelte";
-  import { isAndroid, isIOS } from "$lib/platform";
+  import { isAndroid, isIOS, isMobile } from "$lib/platform";
   import { sheetDrag } from "$lib/sheetDrag";
 
   let { onClose }: { onClose: () => void } = $props();
@@ -21,7 +21,7 @@
     ...Object.entries(READER_THEMES).map(([id, c]) => ({ id: id as ReaderTheme, label: id[0].toUpperCase() + id.slice(1), ...c })),
   ];
 
-  // ---- your own colours (Android only for now) ----
+  // ---- your own colours ----
   let editing = $state<"readerCustomBg" | "readerCustomFg">("readerCustomBg");
   const custom = $derived(readerColours({ ...v, readerTheme: "custom" }));
   const hardToRead = $derived(contrast(custom.bg, custom.fg) < 3);
@@ -39,11 +39,11 @@
     settings.set("readerTheme", "custom");
   }
 
-  // ---- your own fonts (not on iOS yet) ----
+  // ---- your own fonts ----
   let fontInput = $state<HTMLInputElement>();
   let addingFont = $state(false);
   const customFont = $derived(customFontFile(v.fontFamily));
-  if (!isIOS) customFonts.refresh().catch((e) => console.error("listing the reader fonts", e));
+  customFonts.refresh().catch((e) => console.error("listing the reader fonts", e));
 
   async function addFont() {
     const file = fontInput?.files?.[0];
@@ -82,15 +82,10 @@
     { id: "mono", label: "Monospace", css: "Consolas, monospace" },
     { id: "lora", label: "Lora", css: "Lora, serif" },
     { id: "nunito", label: "Nunito", css: "Nunito, sans-serif" },
-    // Not on iOS yet.
-    ...(!isIOS
-      ? ([
-          { id: "literata", label: "Literata", css: "Literata, serif" },
-          { id: "bitter", label: "Bitter", css: "Bitter, serif" },
-          { id: "atkinson", label: "Atkinson", css: "'Atkinson Hyperlegible', sans-serif" },
-          { id: "dyslexic", label: "Dyslexic", css: "OpenDyslexic, sans-serif" },
-        ] as const)
-      : []),
+    { id: "literata", label: "Literata", css: "Literata, serif" },
+    { id: "bitter", label: "Bitter", css: "Bitter, serif" },
+    { id: "atkinson", label: "Atkinson", css: "'Atkinson Hyperlegible', sans-serif" },
+    { id: "dyslexic", label: "Dyslexic", css: "OpenDyslexic, sans-serif" },
   ];
 
   type NumKey = "fontSize" | "lineSpacing" | "contentPadding" | "autoScrollSpeed" | "columnWidth";
@@ -102,12 +97,15 @@
 
   type BoolKey = "fullscreen" | "showBatteryAndTime" | "showVerticalSeekbar" | "removeExtraSpacing" | "bionicReading" | "autoScroll" | "volumeKeys" | "volumeKeysInverted" | "readerSkipRead" | "readerSkipFiltered" | "readerSkipDuplicates";
   const allToggles: { key: BoolKey; label: string; sub?: string; android?: boolean }[] = [
-    { key: "fullscreen", label: "Fullscreen", sub: isAndroid ? undefined : "F11 also toggles it" },
-    { key: "showBatteryAndTime", label: "Battery & time", sub: "Battery, progress and clock strip at the bottom" },
+    // iPhone apps always fill the screen, and WebKit doesn't tell pages the battery level.
+    ...(isIOS ? [] : [{ key: "fullscreen" as const, label: "Fullscreen", sub: isAndroid ? undefined : "F11 also toggles it" }]),
+    isIOS
+      ? { key: "showBatteryAndTime", label: "Progress & time", sub: "Progress and clock strip at the bottom" }
+      : { key: "showBatteryAndTime", label: "Battery & time", sub: "Battery, progress and clock strip at the bottom" },
     { key: "showVerticalSeekbar", label: "Vertical seekbar" },
     { key: "removeExtraSpacing", label: "Remove extra spacing" },
     { key: "bionicReading", label: "Bionic reading" },
-    { key: "autoScroll", label: "Auto-scroll", sub: isAndroid ? "Tap the page to pause and resume" : "Space pauses and resumes" },
+    { key: "autoScroll", label: "Auto-scroll", sub: isMobile ? "Tap the page to pause and resume" : "Space pauses and resumes" },
     { key: "volumeKeys", label: "Volume keys scroll", sub: "Volume down goes down a screen", android: true },
     { key: "volumeKeysInverted", label: "Invert volume keys", android: true },
     { key: "readerSkipRead", label: "Skip read chapters", sub: "Next and previous pass over chapters you've read" },
@@ -118,7 +116,7 @@
 </script>
 
 {#snippet scrollSpeed()}
-  <div class="row" class:under={!isIOS}>
+  <div class="row under">
     <span>Auto-scroll speed</span>
     <div class="stepper">
       <button class="icon-btn" onclick={() => step("autoScrollSpeed", -1)}>−</button>
@@ -155,16 +153,14 @@
         <div class="swatches">
           {#each themes as t}
             <button class="swatch" class:on={v.readerTheme === t.id} style:background={t.bg} style:color={t.fg} title={t.label} onclick={() => settings.set("readerTheme", t.id)}>
-              {#if v.readerTheme === t.id}<Icon name="check" size={20} />{:else if !isIOS && t.id === "follow"}<Icon name="contrast" size={22} />{:else}Aa{/if}
+              {#if v.readerTheme === t.id}<Icon name="check" size={20} />{:else if t.id === "follow"}<Icon name="contrast" size={22} />{:else}Aa{/if}
             </button>
           {/each}
-          {#if !isIOS}
-            <button class="swatch rainbow" class:on={v.readerTheme === "custom"} title="Your own colours" aria-label="Your own colours" onclick={pickCustom}>
-              <span style:background={custom.bg} style:color={custom.fg}>{#if v.readerTheme === "custom"}<Icon name="check" size={20} />{:else}Aa{/if}</span>
-            </button>
-          {/if}
+          <button class="swatch rainbow" class:on={v.readerTheme === "custom"} title="Your own colours" aria-label="Your own colours" onclick={pickCustom}>
+            <span style:background={custom.bg} style:color={custom.fg}>{#if v.readerTheme === "custom"}<Icon name="check" size={20} />{:else}Aa{/if}</span>
+          </button>
         </div>
-        {#if !isIOS && v.readerTheme === "custom"}
+        {#if v.readerTheme === "custom"}
           <div class="seg words">
             <button class:on={editing === "readerCustomBg"} onclick={() => (editing = "readerCustomBg")}>Background</button>
             <button class:on={editing === "readerCustomFg"} onclick={() => (editing = "readerCustomFg")}>Text</button>
@@ -225,16 +221,14 @@
           {#each fonts as f}
             <button class="chip" class:selected={v.fontFamily === f.id} style:font-family={f.css} onclick={() => settings.set("fontFamily", f.id)}><span class="font-name">{f.label}</span></button>
           {/each}
-          {#if !isIOS}
-            {#each customFonts.files as file (file)}
-              <button class="chip" class:selected={customFont === file} style:font-family={customFontCss(file)} onclick={() => settings.set("fontFamily", `custom:${file}`)}><span class="font-name">{fontName(file)}</span></button>
-            {/each}
-            <button class="chip" disabled={addingFont} onclick={() => fontInput?.click()}><Icon name="add" size={16} />{addingFont ? "Adding…" : "Add font"}</button>
-            <!-- No `accept`: Android's picker grays out fonts whose type the phone doesn't know. -->
-            <input bind:this={fontInput} type="file" hidden onchange={addFont} />
-          {/if}
+          {#each customFonts.files as file (file)}
+            <button class="chip" class:selected={customFont === file} style:font-family={customFontCss(file)} onclick={() => settings.set("fontFamily", `custom:${file}`)}><span class="font-name">{fontName(file)}</span></button>
+          {/each}
+          <button class="chip" disabled={addingFont} onclick={() => fontInput?.click()}><Icon name="add" size={16} />{addingFont ? "Adding…" : "Add font"}</button>
+          <!-- No `accept`: phones' pickers gray out fonts whose type they don't know. -->
+          <input bind:this={fontInput} type="file" hidden onchange={addFont} />
         </div>
-        {#if !isIOS && customFont}
+        {#if customFont}
           <button class="btn text remove-font" onclick={() => removeFont(customFont)}><Icon name="delete" size={18} />Remove {fontName(customFont)}</button>
         {/if}
       </div>
@@ -248,9 +242,8 @@
           <input type="checkbox" checked={v[t.key]} onchange={(e) => settings.set(t.key, (e.target as HTMLInputElement).checked)} />
           <span class="switch"></span>
         </label>
-        {#if !isIOS && t.key === "autoScroll" && v.autoScroll}{@render scrollSpeed()}{/if}
+        {#if t.key === "autoScroll" && v.autoScroll}{@render scrollSpeed()}{/if}
       {/each}
-      {#if isIOS && v.autoScroll}{@render scrollSpeed()}{/if}
       <div class="keys desktop-only">
         <div class="label-medium keys-title">Keyboard shortcuts</div>
         <dl class="body-small">
@@ -332,28 +325,28 @@
   .stepper { display: flex; align-items: center; gap: 4px; }
   .stepper .icon-btn { font-size: 20px; color: var(--on-surface); }
   .val { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
-  .swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+  /* All seven (with "your own") on one row, down to a 320 px wide phone. */
+  .swatches { display: flex; gap: 8px; }
   .swatch {
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 48px;
+    aspect-ratio: 1;
+    padding: 0;
     border-radius: 50%;
     border: 1px solid var(--outline-variant);
     font-weight: 600;
   }
   .swatch.on { box-shadow: 0 0 0 3px var(--primary); }
   /* An even, compact grid: every font button the same size, four to a row on most phones. */
-  :global(html.android) .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
-  :global(html.android) .fonts .chip { justify-content: center; width: 100%; height: 34px; min-width: 0; padding: 0 4px; gap: 2px; font-size: 12px; }
+  :global(html.mobile) .fonts { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 6px; }
+  :global(html.mobile) .fonts .chip { justify-content: center; width: 100%; height: 34px; min-width: 0; padding: 0 4px; gap: 2px; font-size: 12px; }
   .font-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .remove-font { align-self: flex-start; }
-  .rainbow { padding: 0; border: none; background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .rainbow { border: none; background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
   .rainbow span { display: grid; place-items: center; width: 75%; height: 75%; border-radius: 50%; }
-  /* Seven of them on one row, down to a 320 px wide phone. */
-  /* Android and desktop: all seven swatches (with "your own") on one row. */
-  :global(html.android) .swatches, :global(html:not(.mobile)) .swatches { flex-wrap: nowrap; gap: 8px; }
-  :global(html.android) .swatch, :global(html:not(.mobile)) .swatch { flex: 1 1 0; min-width: 0; max-width: 48px; height: auto; aspect-ratio: 1; padding: 0; }
   .warn { display: flex; align-items: center; gap: 6px; color: var(--error); }
   .seg { display: flex; border: 1px solid var(--outline); border-radius: 20px; overflow: hidden; }
   .seg button {
@@ -402,8 +395,8 @@
   .keys dt { display: flex; gap: 4px; }
   .keys dd { margin: 0; color: var(--on-surface-variant); }
   @media (max-width: 600px) {
-    :global(html.android) .scrim { background: none; }
-    :global(html.android) .panel {
+    :global(html.mobile) .scrim { background: none; }
+    :global(html.mobile) .panel {
       top: auto;
       left: 0;
       width: auto;
@@ -413,7 +406,7 @@
       animation-name: slide-up;
     }
     /* The same handle as Dialog.svelte. */
-    :global(html.android) .panel::before {
+    :global(html.mobile) .panel::before {
       content: "";
       flex: none;
       align-self: center;
@@ -424,7 +417,7 @@
       background: var(--on-surface-variant);
       opacity: 0.4;
     }
-    :global(html.android) header { padding-top: 0; }
+    :global(html.mobile) header { padding-top: 0; }
   }
   @keyframes slide-up { from { transform: translateY(100%); } }
   @keyframes slide { from { transform: translateX(100%); } }

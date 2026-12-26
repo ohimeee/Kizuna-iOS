@@ -32,6 +32,9 @@ export function isNewer(a: string, b: string): boolean {
 class IosUpdate {
   available = $state<IosRelease | null>(null);
   dialogOpen = $state(false);
+  checking = $state(false);
+  /** Why the last check got no answer (offline, GitHub's limit); null when it did. */
+  lastError = $state<string | null>(null);
 
   /** Startup check, at most every 12 hours; `force` (More → Check for updates) always asks. */
   async check(force = false): Promise<boolean> {
@@ -39,9 +42,13 @@ class IosUpdate {
     if (!isIOS) return false;
     const now = Date.now();
     if (!force && now - Number(localStorage.getItem(CHECKED_KEY) ?? 0) < CHECK_EVERY_MS) return false;
+    if (this.checking) return false;
+    this.checking = true;
+    this.lastError = null;
     try {
       const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
-      if (!r.ok) return false;
+      if (r.status === 404) return false; // nothing released yet
+      if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
       const rel = (await r.json()) as { tag_name?: string; body?: string; published_at?: string; html_url?: string };
       localStorage.setItem(CHECKED_KEY, String(now));
       const version = (rel.tag_name ?? "").replace(/^v/, "");
@@ -58,8 +65,11 @@ class IosUpdate {
       const snoozed = !force && laterVersion === version && now - Number(laterAt) < LATER_FOR_MS;
       if (!snoozed) this.dialogOpen = true;
       return true;
-    } catch {
-      return false; // offline: try again next launch
+    } catch (e) {
+      this.lastError = String(e); // offline: try again next launch
+      return false;
+    } finally {
+      this.checking = false;
     }
   }
 

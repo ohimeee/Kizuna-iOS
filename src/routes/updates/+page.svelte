@@ -2,7 +2,6 @@
   import { autoLibraryUpdate } from "$lib/autoLibraryUpdate.svelte";
   import { onMount } from "svelte";
   import { updateMessages } from "$lib/updateResult";
-  import { isIOS } from "$lib/platform";
   import { onReturn } from "$lib/onReturn";
   import { api, errorText, type UpdateItem } from "$lib/api";
   import Icon from "$lib/components/Icon.svelte";
@@ -29,7 +28,7 @@
       const r = await api.libraryUpdate();
       autoLibraryUpdate.ran();
       await load();
-      for (const m of updateMessages(r, !isIOS)) toast(m.text, undefined, m.ms);
+      for (const m of updateMessages(r)) toast(m.text, undefined, m.ms);
     } catch (e) {
       toast(errorText(e));
     } finally {

@@ -15,7 +15,6 @@
   import { legacyImport } from "$lib/legacyImport.svelte";
   import { goto } from "$app/navigation";
   import { updateMessages } from "$lib/updateResult";
-  import { isIOS } from "$lib/platform";
   import { onReturn } from "$lib/onReturn";
   import { api, errorText, readerHref, type Category, type LibraryItem } from "$lib/api";
   import CoverCard from "$lib/components/CoverCard.svelte";
@@ -133,7 +132,7 @@
       autoLibraryUpdate.ran();
       await load();
       if (r.checked === 0) toast("Nothing to update");
-      else for (const m of updateMessages(r, !isIOS)) toast(m.text, undefined, m.ms);
+      else for (const m of updateMessages(r)) toast(m.text, undefined, m.ms);
     } catch (e) {
       toast(errorText(e));
     } finally {

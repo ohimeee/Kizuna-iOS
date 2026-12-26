@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Android's download queue: one row per title. Drag a row by its handle to change what downloads
+  // The phones' download queue: one row per title. Drag a row by its handle to change what downloads
   // first, tap it for its chapters, hold it to select titles and delete them.
   import { tick } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
@@ -41,10 +41,6 @@
   async function cancel(ids: number[]) {
     selected.clear();
     await api.downloadsCancel(ids);
-    await downloads.refresh();
-  }
-  async function togglePause() {
-    await api.downloadsSetPaused(!downloads.paused);
     await downloads.refresh();
   }
 
@@ -174,7 +170,7 @@
     {/if}
   </div>
   {#if groups.length && !selecting}
-    <button class="pause" title={downloads.paused ? "Resume" : "Pause"} aria-label={downloads.paused ? "Resume downloads" : "Pause downloads"} onclick={togglePause}>
+    <button class="pause" title={downloads.paused ? "Resume" : "Pause"} aria-label={downloads.paused ? "Resume downloads" : "Pause downloads"} onclick={() => downloads.togglePause()}>
       <Icon name={downloads.paused ? "play_arrow" : "pause"} fill />
     </button>
   {/if}

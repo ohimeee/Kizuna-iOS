@@ -73,7 +73,7 @@ export const mangaApi = {
   sourcesCached: () => invoke<Record<string, CachedSource>>("manga_sources_cached"),
   browse: (sourceId: string, kind: "popular" | "latest" | "search", page: number, query?: string) =>
     invoke<BrowsePage>("manga_browse", { sourceId, kind, page, query }),
-  /** `fresh`: not the saved list (desktop keeps one for a week), for when its pages won't load. */
+  /** `fresh`: not the saved list (kept for a week), for when its pages won't load. */
   pages: (chapterId: number, fresh = false) => invoke<MangaPageRef[]>("manga_pages", { chapterId, fresh }),
   /** Android's local source (id "0"): its folder's name, null when none is chosen. */
   localFolder: () => invoke<string | null>("local_folder_get"),
@@ -97,7 +97,7 @@ export function mangaSourceFilter(cached: Record<string, CachedSource>, language
 export const LOCAL_SOURCE_ID = "0";
 
 /** The kimg route: on Windows and Android, custom schemes are reached as http://<scheme>.localhost/. */
-const KIMG = /Windows|Android/.test(navigator.userAgent) ? "http://kimg.localhost/i" : "kimg://localhost/i";
+const KIMG = /Windows|Android/.test(typeof navigator === "undefined" ? "" : navigator.userAgent) ? "http://kimg.localhost/i" : "kimg://localhost/i";
 
 /** Image URL that the extension host fetches with the source's own headers. */
 export function mangaImage(sourceId: string, url: string | null | undefined): string | null {
@@ -111,6 +111,10 @@ export function mangaCover(sourceId: string, url: string | null | undefined): st
   return src && `${src}&t=1`;
 }
 
+/** A cover from the image route's thumbnails, in either spelling of the route: those are fetched
+ *  through the app (CoverCard), the ones on screen first. */
+export const isRoutedCover = (url: string | null) => !!url && /^(http:\/\/kimg\.localhost|kimg:\/\/localhost)\/i\?s=.*&t=1$/.test(url);
+
 /** A reader page whose image URL the source resolves from the page URL. */
 export function mangaPageImage(sourceId: string, page: MangaPageRef): string {
   if (page.local) return `${KIMG}?l=${encodeURIComponent(page.local)}`;
@@ -119,6 +123,9 @@ export function mangaPageImage(sourceId: string, page: MangaPageRef): string {
   const src = mangaImage(sourceId, page.image)!;
   return page.pageUrl && page.pageUrl !== page.image ? `${src}&p=${encodeURIComponent(page.pageUrl)}` : src;
 }
+
+/** The same page with the white space between its panels turned dark (reader setting "Panel background"). */
+export const darkPanels = (pageUrl: string) => `${pageUrl}&d=1`;
 
 /** Cover src for a library/browse item of either kind. */
 export function coverSrc(kind: string | undefined, sourceId: string, cover: string | null): string | null {

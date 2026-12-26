@@ -1,8 +1,8 @@
 // Dragging a bottom sheet down to close it, with the same rules as the manga reader's native sheets
-// (ReaderSheets.kt, Panel). Android phones only: on wide screens Dialog.svelte is a centred dialog.
+// (ReaderSheets.kt, Panel). Phones only: on wide screens Dialog.svelte is a centred dialog.
 // A drag may start anywhere on the sheet; while its content is scrolled down, the finger scrolls that.
 import type { Action } from "svelte/action";
-import { isAndroid } from "./platform";
+import { isIOS, isMobile } from "./platform";
 
 /** Whether letting go closes the sheet: dragged a quarter of its height or flicked down, unless the
  *  finger was on its way back up. `speed` in px/s, down is positive. */
@@ -12,12 +12,15 @@ export function closesSheet(by: number, height: number, speed: number): boolean 
 }
 
 const SLOP = 8; // px before a touch counts as a drag
+/** iOS starts its own scroll (or bounce) after about 10 px and then can't be stopped, so a downward
+ *  move is claimed before that. Not at the first pixel: that would swallow a shaky tap. */
+const CLAIM = 5;
 const SLIDE_MS = 200;
 const FLICK_MS = 100;
 
 export const sheetDrag: Action<HTMLElement, () => void> = (node, initial) => {
   let onClose = initial;
-  if (!isAndroid) return;
+  if (!isMobile) return;
 
   const phone = window.matchMedia("(max-width: 600px)");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -61,7 +64,10 @@ export const sheetDrag: Action<HTMLElement, () => void> = (node, initial) => {
     if (!dragging) {
       const dx = Math.abs(clientX - startX);
       const dy = clientY - startY;
-      if (Math.abs(dy) < SLOP && dx < SLOP) return;
+      if (Math.abs(dy) < SLOP && dx < SLOP) {
+        if (isIOS && dy >= CLAIM && dy > dx && e.cancelable) e.preventDefault();
+        return;
+      }
       // Sideways or upwards, or the browser is already scrolling: not a drag of the sheet.
       if (dy <= 0 || dx > dy || !e.cancelable) return void (tracking = false);
       dragging = true;

@@ -2,7 +2,7 @@
   import PullHint from "$lib/reader/PullHint.svelte";
   import { allowPageZoom, pageZoomed, resetPageZoom } from "$lib/reader/pageZoom";
   import { pullCommits, pullDistance } from "$lib/reader/chapterPull";
-  import { isAndroid, isIOS, isMobile } from "$lib/platform";
+  import { isMobile } from "$lib/platform";
   import * as haptics from "$lib/haptics";
   // The novel reader. Behaviour follows the Android reader's regression log
   // (Kizuna/docs/novel-reader-ui-notes.md); desktop-specific choices are noted inline.
@@ -25,7 +25,7 @@
   import { readerColours, settings } from "$lib/settings.svelte";
   import { formatTime } from "$lib/format";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { openWebView } from "$lib/webPage";
+  import { openWebView, WEB_PAGE_LABEL } from "$lib/webPage";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, tick, untrack } from "svelte";
 
@@ -65,7 +65,7 @@
   let atEnd = $state(false);
   let autoScrollPaused = $state(false);
   // No space bar on a phone: there a tap brings the bars up and pauses, and the next one resumes.
-  const autoScrollHeld = $derived(autoScrollPaused || (isAndroid && showControls));
+  const autoScrollHeld = $derived(autoScrollPaused || (isMobile && showControls));
   let pull = $state(0);
 
   const index = $derived(chapters.findIndex((c) => c.id === chapterId));
@@ -121,11 +121,11 @@
     error = null;
     showChapterList = false;
     closeSearch();
-    // Android and desktop: the site request starts now, side by side with the lookups below, instead of
+    // The site request starts now, side by side with the lookups below, instead of
     // after them (the novel lookup reads the whole chapter list). A chapter fetched ahead is
     // already here.
-    const early = !isIOS ? chapterText(id) : null;
-    early?.catch(() => {}); // handled where it's awaited; this only silences an early rejection
+    const early = chapterText(id);
+    early.catch(() => {}); // handled where it's awaited; this only silences an early rejection
     try {
       const ch = await api.chapterGet(id);
       if (gen !== loadGen) return;
@@ -139,7 +139,7 @@
         favorite = view.novel.favorite;
       }
       const font = fontReady(s.fontFamily); // before the text shows, or it would shift under the saved position
-      const text = await (early ?? api.chapterContent(id));
+      const text = await early;
       await font;
       if (gen !== loadGen) return;
       paragraphs = withChapterTitle(ch.name, splitNovelParagraphs(text));
@@ -182,12 +182,12 @@
     scheduleSave();
   }
 
-  // Android and desktop: halfway through a chapter, fetch the next one's text so moving on is instant. Not
+  // Halfway through a chapter, fetch the next one's text so moving on is instant. Not
   // earlier: a chapter that's only peeked at (hopping through chapters) shouldn't cost the site a
   // second request. A short chapter that fits the screen counts as read to the end.
   let prefetchedFrom = -1;
   function prefetchNextAtHalf() {
-    if (isIOS || !chapter || loading || error || !next || prefetchedFrom === chapter.id) return;
+    if (!chapter || loading || error || !next || prefetchedFrom === chapter.id) return;
     if (progressPercent(firstVisible, paragraphs.length, atEnd) < 50) return;
     prefetchedFrom = chapter.id;
     prefetchChapterText(next.id);
@@ -232,7 +232,8 @@
 
   /** End-of-chapter pill: the only control that explicitly finishes the chapter. */
   async function finishAndNext() {
-    if (chapter && !chapter.read) {
+    // A chapter that didn't load wasn't read.
+    if (chapter && !chapter.read && !error && paragraphs.length) {
       chapter.read = true;
       await saveProgress(chapter.id, paragraphs.length - 1, 100, true);
     }
@@ -301,7 +302,7 @@
     // While a chapter loads the page is empty, so it's at the top and the bottom at once and any
     // drag would count as a full pull (and the next-chapter pull marks the unread one as read).
     // No pull, no hint and no overscroll stretch until the chapter is on screen.
-    if (isAndroid && loading) {
+    if (isMobile && loading) {
       if (e.cancelable) e.preventDefault();
       onPullEnd();
       return;
@@ -690,7 +691,7 @@
         <div class="body-small muted ellipsis">{novelTitle}</div>
       </div>
       {#if chapter}
-        {#if isAndroid}<button class="icon-btn" title="Open in WebView" onclick={() => openWebView(chapter!.url)}><Icon name="public" /></button>
+        {#if isMobile}<button class="icon-btn" title={WEB_PAGE_LABEL} onclick={() => openWebView(chapter!.url)}><Icon name="public" /></button>
         {:else}<button class="icon-btn" title="Open in browser" onclick={() => chapter && openUrl(chapter.url)}><Icon name="public" /></button>{/if}
       {/if}
 {#if !isMobile}
@@ -762,8 +763,8 @@
     </div>
   {/if}
 
-  {#if s.autoScroll && autoScrollHeld && !(isAndroid && (loading || error || searchOpen || showChapterList || showSettings))}
-    <div class="paused label-medium" class:below-bar={isAndroid}>Auto-scroll paused · {isAndroid ? "Tap the page to resume" : "Space to resume"}</div>
+  {#if s.autoScroll && autoScrollHeld && !(isMobile && (loading || error || searchOpen || showChapterList || showSettings))}
+    <div class="paused label-medium" class:below-bar={isMobile}>Auto-scroll paused · {isMobile ? "Tap the page to resume" : "Space to resume"}</div>
   {/if}
 
   {#if showChapterList && chapter}
@@ -995,13 +996,19 @@
     background: var(--inverse-surface);
     color: var(--inverse-on-surface);
   }
-  /* Android: it shows while the bars are up, so it goes under the top one. */
+  /* Phones: it shows while the bars are up, so it goes under the top one. */
   .paused.below-bar {
     top: calc(64px + 12px + var(--safe-top));
     max-width: calc(100% - 32px);
     white-space: nowrap;
     pointer-events: none; /* a tap on it resumes too */
   }
+  /* iPhone: solid bars, so the chapter's text and the clock strip don't show through them. */
+  :global(html.ios) .chrome { background: var(--surface-container); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* iPhone on its side: this page reaches both edges of the screen (+layout.svelte). */
+  :global(html.ios) .page { padding-left: var(--safe-left); padding-right: var(--safe-right); }
+  :global(html.ios) .strip { padding-left: calc(24px + var(--safe-left)); padding-right: calc(24px + var(--safe-right)); }
+  :global(html.ios) .chrome:is(.top, .bottom) { padding-left: calc(8px + var(--safe-left)); padding-right: calc(8px + var(--safe-right)); }
   @keyframes from-top { from { transform: translateY(-100%); opacity: 0; } }
   @keyframes from-bottom { from { transform: translateY(100%); opacity: 0; } }
   @keyframes from-right { from { transform: translate(100%, -50%); opacity: 0; } }

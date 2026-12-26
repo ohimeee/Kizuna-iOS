@@ -1,12 +1,12 @@
-// Android keeps the app running after Back or Home, for days at times, so a screen can come back
-// showing what it loaded long ago (a background library update ran meanwhile, or the day changed).
+// Phones keep the app around after you leave it, for days at times, so a screen can come back
+// showing what it loaded long ago (a library update ran meanwhile, or the day changed).
 import { onMount } from "svelte";
-import { isAndroid } from "./platform";
+import { isMobile } from "./platform";
 
 /** Runs `refresh` each time the app comes back to the front while this component is mounted, and
  *  after a sync brought in another device's changes. */
 export function onReturn(refresh: () => unknown) {
-  if (!isAndroid) return;
+  if (!isMobile) return;
   onMount(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") void Promise.resolve(refresh()).catch((e) => console.warn("refresh on return", e));

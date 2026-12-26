@@ -10,7 +10,7 @@
   import CoverSkeleton from "$lib/components/CoverSkeleton.svelte";
   import Select from "$lib/components/Select.svelte";
   import Dialog from "$lib/components/Dialog.svelte";
-  import { isAndroid, isIOS } from "$lib/platform";
+  import { isMobile } from "$lib/platform";
   import { sources } from "$lib/sources.svelte";
   import { onMount, untrack } from "svelte";
   import type { Snapshot } from "./$types";
@@ -26,7 +26,7 @@
   let tab = $state<Tab>(startQuery ? "search" : (page.url.searchParams.get("tab") as Tab) || "popular");
   let filterValues = $state<Record<string, string>>({});
   let showFilters = $state(false);
-  // Android: a sheet with its own copy, so nothing changes until Apply.
+  // Phones: a sheet with its own copy, so nothing changes until Apply.
   let draft = $state<Record<string, string>>({});
   const activeFilters = $derived(Object.values(filterValues).filter(Boolean).length);
   function openFilters() {
@@ -182,16 +182,16 @@
       <button class="chip" class:selected={tab === "latest"} onclick={() => (tab = "latest")}><Icon name="new_label" size={18} />Latest</button>
     {/if}
     {#if source?.filters.length}
-      {#if isAndroid}
+      {#if isMobile}
         <button class="chip" class:selected={activeFilters > 0} onclick={openFilters}><Icon name="filter_list" size={18} />Filter{activeFilters ? ` (${activeFilters})` : ""}</button>
       {:else}
         <button class="chip" class:selected={showFilters} onclick={() => (showFilters = !showFilters)}><Icon name="filter_list" size={18} />Filter</button>
       {/if}
     {/if}
-    {#if tab === "search" && (!isAndroid || query)}<span class="chip selected"><Icon name="search" size={18} />{query || "Filtered"}</span>{/if}
+    {#if tab === "search" && (!isMobile || query)}<span class="chip selected"><Icon name="search" size={18} />{query || "Filtered"}</span>{/if}
   </div>
 
-  {#if isAndroid && source}
+  {#if isMobile && source}
     <Dialog bind:open={showFilters} title="Filter">
       <div class="sheet-filters">
         {#each source.filters as f (f.id)}
@@ -213,7 +213,7 @@
         <div class="filter">
           <span class="label-medium muted">{f.name}</span>
           <Select title={f.name} value={filterValues[f.id] ?? ""} onchange={(v) => (filterValues[f.id] = v)}
-            options={isIOS ? [["", "Any"], ...f.options.map((o) => [o.value, o.label] as const)] : pickerOptions(f.options)} />
+            options={pickerOptions(f.options)} />
         </div>
       {/each}
       <button class="btn" onclick={() => { tab = "search"; reset(); }}>Apply</button>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goBack } from "$lib/androidBack";
-  import { isAndroid, isMobile } from "$lib/platform";
+  import { isMobile } from "$lib/platform";
   import DownloadQueue from "$lib/components/DownloadQueue.svelte";
   import { onMount } from "svelte";
   import { api } from "$lib/api";
@@ -42,24 +42,18 @@
     pickedOpen = true;
   }
 
-  async function togglePause() {
-    await api.downloadsSetPaused(!downloads.paused);
-    await downloads.refresh();
-  }
 </script>
 
-{#if isAndroid}
+{#if isMobile}
 <DownloadQueue size={size === null ? null : fmtSize(size)} />
 {:else}
 <div class="screen">
   <header class="top-bar">
     <button class="icon-btn" title="Back" onclick={goBack}><Icon name="arrow_back" /></button>
     <h1>Download queue</h1>
-    {#if size !== null}<span class="body-small muted size">{fmtSize(size)}{isMobile ? "" : " on disk"}</span>{/if}
-    {#if !isMobile}
-      <button class="icon-btn" title="Open downloads folder" onclick={() => downloadLocation.openFolder()}><Icon name="folder" /></button>
-    {/if}
-    <button class="icon-btn" title={downloads.paused ? "Resume" : "Pause"} disabled={!downloads.count} onclick={togglePause}>
+    {#if size !== null}<span class="body-small muted size">{fmtSize(size)} on disk</span>{/if}
+    <button class="icon-btn" title="Open downloads folder" onclick={() => downloadLocation.openFolder()}><Icon name="folder" /></button>
+    <button class="icon-btn" title={downloads.paused ? "Resume" : "Pause"} disabled={!downloads.count} onclick={() => downloads.togglePause()}>
       <Icon name={downloads.paused ? "play_arrow" : "schedule"} />
     </button>
     {#if downloads.queue.length > 1}<button class="icon-btn" title="Reorder" onclick={() => (sortOpen = true)}><Icon name="sort" /></button>{/if}

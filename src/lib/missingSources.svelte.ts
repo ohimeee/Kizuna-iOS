@@ -1,20 +1,24 @@
-// Android and desktop: the sources library titles need that aren't installed (Browse -> "Sources to install").
+// The sources library titles need that aren't installed (Browse -> "Sources to install").
 // Worked out from the library, so it's there after a restore's summary is closed and after a
 // restart, until each one is installed or dismissed.
 import { toast } from "$lib/components/Toasts.svelte";
 import { api, errorText, type IndexEntry, type MissingSource } from "./api";
+import { hasMihon } from "./platform";
 import { mangaApi, type InstalledExtension, type RepoExtension } from "./manga";
 import { settings } from "./settings.svelte";
 import { sources } from "./sources.svelte";
 
 /** What can be done about a missing source. */
 export type Offer =
+  /** One of Kizuna's own sources: the novel ones, and on iOS the manga ones. */
   | { type: "novel"; entry: IndexEntry }
   | { type: "manga"; entry: RepoExtension }
   /** Its extension is installed but not loaded (untrusted, or it failed): see Extensions. */
   | { type: "installed" }
   /** No added repo has it. */
   | { type: "none" }
+  /** iOS: it's a Mihon extension's, and those don't run there. */
+  | { type: "unavailable" }
   /** The source list or repos couldn't be loaded. */
   | { type: "unknown" };
 
@@ -54,18 +58,19 @@ class MissingSourcesStore {
     const novels = want.filter((m) => m.kind === "novel");
     const manga = want.filter((m) => m.kind === "manga");
     const found: Record<string, Offer> = {};
-    await Promise.all([this.#findNovels(novels, found), this.#findManga(manga, found)]);
+    await Promise.all(hasMihon ? [this.#findOwn(novels, found), this.#findManga(manga, found)] : [this.#findOwn(want, found)]);
     if (run !== this.#run) return;
     this.offers = { ...this.offers, ...found };
     this.looking = false;
   }
 
-  async #findNovels(want: MissingSource[], found: Record<string, Offer>) {
+  /** Looks in Kizuna's own source list: novels, and on iOS manga too. */
+  async #findOwn(want: MissingSource[], found: Record<string, Offer>) {
     if (!want.length) return;
     const index = await api.sourcesIndex().catch(() => null);
     for (const m of want) {
       const entry = index?.find((e) => e.sourceId === m.id);
-      found[m.id] = entry ? { type: "novel", entry } : { type: index ? "none" : "unknown" };
+      found[m.id] = entry ? { type: "novel", entry } : { type: !index ? "unknown" : m.kind === "manga" ? "unavailable" : "none" };
     }
   }
 

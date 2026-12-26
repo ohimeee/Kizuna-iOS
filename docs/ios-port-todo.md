@@ -98,6 +98,13 @@ Tick items as they land. Each phase ends with something testable in the CI Simul
 - [x] MangaDex 1.2.0: external-only chapters hidden again, like Mihon's MangaDex (Keiyoushi drops externalUrl chapters without pages); a title with only those says it's a licensed release (shown in place of "No chapters"). The novel page's open-in-browser rows were removed
 - [ ] Friend's-iPhone test pass (performance, gestures, Cloudflare)
 
+## 0.2.0: Android's and Desktop's work on iPhone
+- [x] Merged Desktop 0.5.0 / Android 1.4.0; iOS keeps its manga sources, build files, Select button and opening at the last read chapter
+- [x] Backups, library list and logs through the iOS save and share sheets, pages to Photos, sites in an in-app page, reload when iOS stops the web page (Swift: compiles only on a Mac builder)
+- [x] Everything listed in `docs/releases/0.2.0.md`, checked in the WebKit preview: `scripts/test-ios-ui.mjs` (106 checks), `scripts/test-manga-gestures.mjs` (33)
+- [ ] Appetize and iPhone pass: sheets that scroll, `kimg://` covers, save / share / Photos / Files, adding a font, start time, downloads around a real suspension
+- [ ] Off on iOS for now: sync, app lock, Clear cookies, Wi-Fi only, rotation lock
+
 ## Later
 - [ ] Phone sync with Android/Desktop (see Kizuna-Desktop `docs/phone-backup-and-sync-plan.md`)
 - [-] Trackers (AniList, MAL): skipped 2026-12-05, the users don't use AniList/MAL; phone sync matters more. If it ever comes back: the Android app uses Mihon's client IDs, so Kizuna needs its own registrations

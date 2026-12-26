@@ -1,5 +1,6 @@
 // Fake Tauri backend for previewing the UI in a plain browser (Playwright WebKit with an iPhone
 // profile: `npm run preview:ios`). Only loaded when VITE_MOCK_IPC is set; never in real builds.
+import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { Chapter, LibraryItem, NovelView } from "$lib/api";
 
@@ -171,9 +172,19 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   ],
   // kimg:// URLs don't load in a plain browser; preview scripts swap them for placeholders
   manga_pages: () => Array.from({ length: 8 }, (_, i) => ({ index: i, image: null, pageUrl: `/p/${i}`, local: null })),
-  manga_page_save: () => "Pictures/Kizuna",
+  manga_page_save: () => "Photos",
   manga_page_share: () => null,
   updates_unread_count: () => 12,
+  sources_missing: () => [],
+  reader_fonts_list: () => [],
+  reader_font_read: () => fetch("/fonts/lora.ttf").then((r) => r.arrayBuffer()),
+  backup_create: () => ({ entries: 9, chapters: 900, categories: 1, skipped: 0, saved: true }),
+  cover_load: () => null,
+  web_page_address: () => null,
+  web_page_open: () => null,
+  log_size: () => 2048,
+  log_write: () => null,
+  novel_schedule: () => null,
   backup_auto_run: () => null,
   backup_schedule: () => null,
   backup_auto_list: () => [{ name: "kizuna_auto_1796600000000.tachibk", date: 1796600000000, size: 48213 }, { name: "kizuna_auto_1796000000000.tachibk", date: 1796000000000, size: 47100 }],
@@ -190,15 +201,32 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   "plugin:app|version": () => "0.4.3",
 };
 
+/** For the test scripts (scripts/test-ios-ui.mjs), set on `window` before the page loads:
+ *  `__mockAnswers` replaces or adds answers by command (a function gets the arguments), every call
+ *  is kept in `__mockCalls`, and `__mockEmit(event, payload)` sends an event as the app would. */
+interface MockHooks {
+  __mockHang?: string[];
+  __mockAnswers?: Record<string, unknown>;
+  __mockCalls?: { cmd: string; args: Record<string, unknown> }[];
+  __mockEmit?: typeof emit;
+}
+const hooks = globalThis as MockHooks;
+
 export function installMockTauri() {
+  hooks.__mockCalls = [];
+  hooks.__mockEmit = emit;
   mockWindows("main");
   mockIPC((cmd, args) => {
     // Preview scripts can hold a command forever (globalThis.__mockHang = ["cmd"]) to show loading states.
-    if ((globalThis as { __mockHang?: string[] }).__mockHang?.includes(cmd)) return new Promise(() => {});
+    if (hooks.__mockHang?.includes(cmd)) return new Promise(() => {});
+    if (!cmd.startsWith("plugin:event|")) hooks.__mockCalls?.push({ cmd, args: (args ?? {}) as Record<string, unknown> });
+    if (hooks.__mockAnswers && cmd in hooks.__mockAnswers) {
+      const a = hooks.__mockAnswers[cmd];
+      return typeof a === "function" ? a(args ?? {}) : a;
+    }
     const h = handlers[cmd];
     if (h) return h((args ?? {}) as Record<string, unknown>);
-    if (cmd.startsWith("plugin:event|")) return 0;
     console.warn("[mock] unhandled command", cmd, args);
     return null;
-  });
+  }, { shouldMockEvents: true });
 }

@@ -1,4 +1,4 @@
-// Android startup: the system splash fades once the first screen has its content, not after a
+// Startup on phones: the splash fades once the first screen has its content, not after a
 // fixed delay. The library calls markFirstScreen() when its titles are on the page; the layout
 // waits on firstScreen (with a cap, for a start on some other screen).
 let resolve: () => void = () => {};

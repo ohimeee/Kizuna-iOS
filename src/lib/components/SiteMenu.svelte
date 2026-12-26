@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Android, title page: the three dots open the title's page inside the app or in the browser.
+  // Phones, title page: the three dots open the title's page inside the app or in the browser.
   import { openUrl } from "@tauri-apps/plugin-opener";
   import { errorText } from "$lib/api";
-  import { openWebView, pageAddress } from "$lib/webPage";
+  import { openWebView, pageAddress, WEB_PAGE_LABEL } from "$lib/webPage";
   import Icon from "./Icon.svelte";
   import { toast } from "./Toasts.svelte";
 
@@ -29,7 +29,7 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="scrim menu-scrim" onclick={() => (open = false)}></div>
     <div class="menu" role="menu">
-      <button role="menuitem" onclick={webView}><Icon name="public" size={20} />Open in WebView</button>
+      <button role="menuitem" onclick={webView}><Icon name="public" size={20} />{WEB_PAGE_LABEL}</button>
       <button role="menuitem" onclick={browser}><Icon name="open_in_new" size={20} />Open in browser</button>
     </div>
   {/if}

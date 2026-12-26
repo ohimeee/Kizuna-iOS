@@ -90,13 +90,13 @@
     background: var(--secondary-container);
     color: var(--on-secondary-container);
   }
-  /* Android on its side: the five tabs fit the height (the last one was cut off). */
+  /* Phones on their side: the five tabs fit the height (the last one was cut off). */
   @media (min-width: 601px) and (max-height: 560px) {
-    :global(html.android) .rail { justify-content: space-evenly; gap: 0; padding: 4px 0 calc(4px + var(--safe-bottom)); overflow-y: auto; }
-    :global(html.android) .logo { display: none; }
-    /* Its colour runs on beside the camera and behind the status bar; the tabs stay clear of both. */
-    :global(html.android) .rail { --cut: max(0px, var(--safe-left) - 16px); box-sizing: border-box; width: calc(var(--rail-width) + var(--safe-left)); margin-left: calc(-1 * var(--cut)); padding-left: var(--safe-left); }
-    :global(html.android .shell:not(:has(.incognito-bar))) .rail { margin-top: calc(-1 * var(--safe-top)); padding-top: calc(4px + var(--safe-top)); }
+    :global(html.mobile) .rail { justify-content: space-evenly; gap: 0; padding: 4px 0 calc(4px + var(--safe-bottom)); overflow-y: auto; }
+    :global(html.mobile) .logo { display: none; }
+    /* Its colour runs on beside the camera or notch and behind the status bar; the tabs stay clear of both. */
+    :global(html.mobile) .rail { --cut: max(0px, var(--safe-left) - 16px); box-sizing: border-box; width: calc(var(--rail-width) + var(--safe-left)); margin-left: calc(-1 * var(--cut)); padding-left: var(--safe-left); }
+    :global(html.mobile .shell:not(:has(.incognito-bar))) .rail { margin-top: calc(-1 * var(--safe-top)); padding-top: calc(4px + var(--safe-top)); }
   }
   /* Phones: bottom tab bar (Android bottom bar sizes), above the home indicator. */
   @media (max-width: 600px) {

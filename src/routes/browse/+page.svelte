@@ -1,5 +1,5 @@
 <script module lang="ts">
-  // Android: the side used last, so Back from a source (or the Browse tab) doesn't return to Novels.
+  // The side used last, so Back from a source (or the Browse tab) doesn't return to Novels.
   let lastKind: "novels" | "manga" = "novels";
 </script>
 
@@ -14,22 +14,22 @@
   import MangaBrowse from "$lib/components/MangaBrowse.svelte";
   import { page } from "$app/state";
   import type { Snapshot } from "./$types";
-  import { hasMihon, isAndroid, isIOS, isMobile } from "$lib/platform";
+  import { hasMihon, isMobile } from "$lib/platform";
   import { settings } from "$lib/settings.svelte";
   import MissingSources from "$lib/components/MissingSources.svelte";
   import { isPinned, splitPinned, togglePin } from "$lib/pins";
 
-  // Novels and manga are separate lists. Desktop's Manga side is the Java engine (Mihon
-  // extensions); phones can't run it, so there Manga lists the JS manga sources the same way
+  // Novels and manga are separate lists. The Manga side of Desktop and Android is Mihon extensions
+  // (MangaBrowse); iOS can't run those, so there Manga lists the JS manga sources the same way
   // Novels lists the novel ones.
-  let kind = $state<"novels" | "manga">(page.url.searchParams.get("kind") === "manga" ? "manga" : !isIOS ? lastKind : "novels");
+  let kind = $state<"novels" | "manga">(page.url.searchParams.get("kind") === "manga" ? "manga" : lastKind);
   $effect(() => {
     lastKind = kind;
   });
   // Back: over a ?kind= still in the address from a link followed earlier.
   export const snapshot: Snapshot<"novels" | "manga"> = {
     capture: () => kind,
-    restore: (k) => { if (!isIOS) kind = k; },
+    restore: (k) => (kind = k),
   };
   // A link that names a kind (an "Add repo" deep link) switches to it, also when Browse is open.
   $effect(() => {
@@ -193,7 +193,7 @@
 
   <div class="scroll">
     {#if tab === "sources"}
-      {#if !isIOS && sources.loaded}<MissingSources kind="novel" installed={sources.installed} />{/if}
+      {#if sources.loaded}<MissingSources kind={sourceKind} installed={sources.installed} />{/if}
       {#if sources.loaded && !hasSources}
         <div class="empty">
           <div class="face">(・o・;)</div>

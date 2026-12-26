@@ -15,14 +15,14 @@
   import Icon from "$lib/components/Icon.svelte";
   import Select from "$lib/components/Select.svelte";
   import ChapterListPanel from "$lib/reader/ChapterListPanel.svelte";
-  import { mangaApi, mangaPageImage, type MangaPageRef } from "$lib/manga";
+  import { darkPanels, mangaApi, mangaPageImage, type MangaPageRef } from "$lib/manga";
   import { progressPercent } from "$lib/reader/paragraphs";
   import { settings, type MangaMode } from "$lib/settings.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
-  import { openWebView, pageAddress } from "$lib/webPage";
+  import { openWebView, pageAddress, WEB_PAGE_LABEL } from "$lib/webPage";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, tick, untrack } from "svelte";
-  import { isAndroid, isIOS, isMobile } from "$lib/platform";
+  import { isAndroid, isMobile } from "$lib/platform";
   import { deleteWhenLeft, keepScreenOn, setOrientation, volumeKeys } from "$lib/reader/device";
   import { TAP_LAYOUTS, tapRects, tapRegion, type TapInvert, type TapLayout, type TapRegion } from "$lib/reader/tapZones";
   import * as haptics from "$lib/haptics";
@@ -32,7 +32,7 @@
   import { appLock } from "$lib/appLock.svelte";
   import { nativeSession, openNativeReader } from "$lib/reader/nativeReader";
   import { readingOrder } from "$lib/scanlators";
-  import { clamp, clampPan, DOUBLE_TAP_SCALE, MAX_SCALE, MIN_SCALE, scrollAfterZoom, swipeCommits, zoomAt } from "$lib/reader/zoom";
+  import { clamp, clampPan, DOUBLE_TAP_SCALE, MAX_SCALE, MIN_SCALE, scrollAfterZoom, settleStrip, stripDoubleTap, stripPinch, stripShift, swipeCommits, zoomAt } from "$lib/reader/zoom";
 
   const PRELOAD_AHEAD = 4;
 
@@ -228,10 +228,10 @@
         else break;
       }
       current = found;
-      // Android: the bottom counts only once every page has its real height. Pages not fetched
+      // The bottom counts only once every page has its real height. Pages not fetched
       // yet are 200 px placeholders, so a fling could reach the bottom from page 6 of 9 and mark
       // the chapter read.
-      atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8 && (isIOS || stripSized());
+      atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8 && stripSized();
       scheduleSave();
     });
   }
@@ -268,9 +268,9 @@
     half = h;
   }
 
-  function seek(e: Event) {
+  /** The slider (and "Scroll to top"): straight to a page, with the bars left up. */
+  function seekTo(i: number) {
     showControls = true;
-    const i = Number((e.target as HTMLInputElement).value);
     if (paged) {
       resetTouchZoom();
       current = i;
@@ -427,7 +427,10 @@
     x0: number; y0: number; t0: number; lastX: number; lastT: number; vx: number; pan0: { x: number; y: number };
     atTop: boolean; atBottom: boolean; // webtoon: where the strip was when the finger went down
   };
-  type Pinch = { kind: "pinch"; d0: number; s0: number; mid0: { x: number; y: number }; center: { x: number; y: number }; v0: { s: number; x: number; y: number }; r: number };
+  type Pinch = { kind: "pinch"; d0: number; s0: number; mid0: { x: number; y: number }; center: { x: number; y: number }; v0: { s: number; x: number; y: number }; r: number;
+    /** Webtoon: the strip before the pinch (stripShift); absent when its pages stick out of it. */
+    strip?: { left: number; width: number; originX: number };
+  };
   let g: Drag | Pinch | { kind: "done" } | null = null;
   let lastTouchAt = 0;
   let lastTap = { t: 0, x: 0, y: 0 };
@@ -586,7 +589,8 @@
     pageMenu = null;
     if (i === null || !pages[i]) return;
     try {
-      const args = { uri: src(pages[i], i), stem: pageStem(i) };
+      // The page as the site has it, also with dark panel gaps on.
+      const args = { uri: mangaPageImage(sourceId, pages[i]), stem: pageStem(i) };
       if (action === "cover") {
         if (!chapter) return;
         await api.novelCoverSetPage(chapter.novelId, args.uri);
@@ -625,7 +629,7 @@
         const r = stripEl.getBoundingClientRect();
         stripEl.style.transition = "none";
         stripEl.style.transformOrigin = `${mid0.x - r.left}px ${mid0.y - r.top}px`;
-        g = { kind: "pinch", d0: dist(a, b), s0: wz, mid0, center: { x: 0, y: 0 }, v0: { s: 1, x: 0, y: 0 }, r: 1 };
+        g = { kind: "pinch", d0: dist(a, b), s0: wz, mid0, center: { x: 0, y: 0 }, v0: { s: 1, x: 0, y: 0 }, r: 1, strip: stripBox(r, mid0.x) };
       }
       e.preventDefault();
     } else if (e.touches.length === 1 && g?.kind !== "done") {
@@ -660,8 +664,8 @@
         zoom = v.s;
         pan = { x: v.x + mid.x - g.mid0.x, y: v.y + mid.y - g.mid0.y };
       } else if (stripEl) {
-        g.r = clamp(g.s0 * ratio, 1, 3) / g.s0;
-        stripEl.style.transform = `scale(${g.r})`;
+        g.r = stripPinch(g.s0, ratio) / g.s0;
+        stripEl.style.transform = stripTransform(g.r, g.strip);
       }
       return;
     }
@@ -765,13 +769,25 @@
     }
   }
 
+  /** The strip's place before a zoom around screen x `x`, for `stripTransform`. Pages wider than the
+   *  strip (original size, fit height) scroll sideways past its box, so it says nothing there. */
+  function stripBox(r: DOMRect, x: number) {
+    if (!scroller || (fit !== "width" && scroller.scrollWidth > scroller.clientWidth + 1)) return undefined;
+    return { left: r.left - scroller.getBoundingClientRect().left, width: r.width, originX: x - r.left };
+  }
+  /** Webtoon: the live zoom, where the strip will be once it's laid out at that size. */
+  function stripTransform(r: number, box?: { left: number; width: number; originX: number }) {
+    const dx = box && scroller ? stripShift(box.left, box.width, box.originX, r, scroller.clientWidth) : 0;
+    return `translateX(${dx}px) scale(${r})`;
+  }
+
   /** Webtoon: swaps the live transform for a real layout at the new zoom, keeping (mx, my) still.
    *  Vertically it holds on to the page under that point (how far down it the point is), since the
    *  strip doesn't scale evenly (placeholders of not-yet-loaded pages, gaps, the 1x max width): a
    *  plain scaled scroll offset landed on another page, and zooming back out returned to it. */
   async function commitWebtoonZoom(newZ: number, mx: number, my: number) {
     if (!scroller || !stripEl) return;
-    if (Math.abs(newZ - 1) < 0.03) newZ = 1;
+    newZ = settleStrip(newZ);
     const y = scroller.getBoundingClientRect().top + my;
     // measured as shown, live transform included
     const slot = [...stripEl.querySelectorAll<HTMLElement>(".slot")].find((el) => el.getBoundingClientRect().bottom >= y);
@@ -787,6 +803,7 @@
       const after = slot.getBoundingClientRect();
       scroller.scrollTop += after.top + frac * after.height - y;
     } else scroller.scrollTop = pos.top;
+    onScroll(); // zoomed out, the page on screen can change without a scroll
   }
 
   function onTap(x: number, y: number) {
@@ -816,12 +833,12 @@
     }
     // webtoon: animate a transform to the target, then lay it out for real
     if (!stripEl) return;
-    const target = wz > 1.01 ? 1 : 2;
+    const target = stripDoubleTap(wz);
     const sr = stripEl.getBoundingClientRect();
     const r = scroller.getBoundingClientRect();
     stripEl.style.transformOrigin = `${x - sr.left}px ${y - sr.top}px`;
     stripEl.style.transition = matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 180ms ease-out";
-    stripEl.style.transform = `scale(${target / wz})`;
+    stripEl.style.transform = stripTransform(target / wz, stripBox(sr, x));
     setTimeout(() => commitWebtoonZoom(target, x - r.left, y - r.top), 190);
   }
 
@@ -870,12 +887,12 @@
     failed[i] = (failed[i] ?? 0) + 1;
     if (failed[i] === 2) void freshList();
   }
-  // Desktop: the page list can be the saved copy (kept a week), whose image links may have
-  // expired. A page that fails twice asks the source for the list again, once per chapter.
+  // The page list can be the saved copy (kept a week), whose image links may have expired. A page
+  // that fails twice asks the source for the list again, once per chapter.
   let refreshedList = -1;
   async function freshList() {
     const ch = chapter;
-    if (isMobile || !ch || refreshedList === ch.id) return;
+    if (isAndroid || !ch || refreshedList === ch.id) return;
     refreshedList = ch.id;
     const gen = loadGen;
     const list = await mangaApi.pages(ch.id, true).catch(() => null);
@@ -883,8 +900,12 @@
     pages = list;
     failed = {};
   }
+  const pageUrl = (p: MangaPageRef) => {
+    const url = mangaPageImage(sourceId, p);
+    return s.mangaPanels === "dark" ? darkPanels(url) : url;
+  };
   const src = (p: MangaPageRef, i: number) => {
-    const base = mangaPageImage(sourceId, p);
+    const base = pageUrl(p);
     return failed[i] ? `${base}&r=${failed[i]}` : base;
   };
 
@@ -908,7 +929,7 @@
       nextPages.set(n.id, list);
       nextPreloads = list.slice(0, NEXT_PRELOAD_PAGES).map((p) => {
         const img = new Image();
-        img.src = mangaPageImage(sourceId, p);
+        img.src = pageUrl(p);
         return img;
       });
     } catch {
@@ -937,12 +958,14 @@
   // so the strip keeps its exact layout, and coming back reloads them from the disk cache.
   const KEEP_BEHIND = 4;
   const KEEP_AHEAD = PRELOAD_AHEAD * 2 + 4;
+  /** Zoomed out, that many more pages fit on the screen. */
+  const reach = (n: number) => Math.ceil(n / Math.min(1, wz));
   let dims = $state<Record<number, { w: number; h: number }>>({});
   function releaseFarPages() {
     if (paged) return;
     for (const k of Object.keys(requested)) {
       const i = +k;
-      if (i >= current - KEEP_BEHIND && i <= current + KEEP_AHEAD) continue;
+      if (i >= current - reach(KEEP_BEHIND) && i <= current + reach(KEEP_AHEAD)) continue;
       if (!settled.has(i) || !dims[i]) continue; // still loading, or never sized: leave it
       delete requested[i];
       delete shown[i];
@@ -991,7 +1014,7 @@
     if (!paged) order.push(current);
     else if (!pageReady) return; // the page on screen comes first
     // Webtoon pages are often short slices of one long strip: look further ahead.
-    const ahead = paged ? PRELOAD_AHEAD : PRELOAD_AHEAD * 2;
+    const ahead = paged ? PRELOAD_AHEAD : reach(PRELOAD_AHEAD * 2);
     for (let i = current + 1; i <= Math.min(last, current + ahead); i++) order.push(i);
     if (current > 0) order.push(current - 1);
     let inFlight = Object.keys(requested).filter((k) => !settled.has(+k)).length;
@@ -1019,6 +1042,7 @@
     void pageReady;
     void paged;
     void loading;
+    void wz;
     untrack(() => {
       releaseFarPages();
       pumpPages();
@@ -1121,7 +1145,7 @@
         <div class="msg">{error}</div>
         <div class="err-actions">
           <button class="btn tonal" onclick={() => load(chapterId)}><Icon name="refresh" size={18} />Retry</button>
-          {#if chapter && isAndroid}<button class="btn tonal" onclick={webView}><Icon name="public" size={18} />Open in WebView</button>{/if}
+          {#if chapter && isMobile}<button class="btn tonal" onclick={webView}><Icon name="public" size={18} />{WEB_PAGE_LABEL}</button>{/if}
           {#if chapter && /^https?:/.test(chapter.url)}
             <button class="btn tonal" onclick={() => chapter && openUrl(chapter.url)}><Icon name="public" size={18} />Open in browser</button>
           {/if}
@@ -1141,10 +1165,10 @@
       <div
         class="strip"
         bind:this={stripEl}
-        style:width={wz > 1 && fit === "width" ? `${wz * 100}%` : null}
-        style:max-width={wz > 1 ? "none" : `${fit === "width" ? s.mangaMaxWidth * zoom : 99999}px`} style:gap={s.mangaPageGap ? "12px" : "0"}>
+        style:width={wz !== 1 && fit === "width" ? `${wz * 100}%` : null}
+        style:max-width={wz > 1 ? "none" : `${fit === "width" ? s.mangaMaxWidth * zoom * wz : 99999}px`} style:gap={s.mangaPageGap ? "12px" : "0"}>
         {#each pages as p, i (i)}
-          <div class="slot" data-p={i}>
+          <div class="slot" class:sized={dims[i]} data-p={i}>
             <img
               class="page"
               src={requested[i] ? src(p, i) : undefined}
@@ -1153,6 +1177,7 @@
               alt="Page {i + 1}"
               decoding="async"
               draggable="false"
+              style:aspect-ratio={dims[i] ? `${dims[i].w} / ${dims[i].h}` : null}
               style:zoom={fit === "width" ? 1 : zoom * wz}
               class:shown={shown[i]}
               onload={(e) => revealPage(e.currentTarget as HTMLImageElement, i)}
@@ -1190,8 +1215,8 @@
         <div class="title-medium ellipsis">{chapter?.name ?? ""}</div>
         <div class="body-small muted ellipsis">{title}</div>
       </div>
-      {#if chapter && isAndroid}<button class="icon-btn" title="Open in WebView" onclick={webView}><Icon name="public" /></button>
-      {:else if chapter}<button class="icon-btn" title="Open in browser" onclick={async () => chapter && openUrl(isIOS ? webUrl(chapter.url, baseUrl) : await pageAddress(chapter.id, webUrl(chapter.url, baseUrl), true))}><Icon name="public" /></button>{/if}
+      {#if chapter && isMobile}<button class="icon-btn" title={WEB_PAGE_LABEL} onclick={webView}><Icon name="public" /></button>
+      {:else if chapter}<button class="icon-btn" title="Open in browser" onclick={async () => chapter && openUrl(await pageAddress(chapter.id, webUrl(chapter.url, baseUrl), true))}><Icon name="public" /></button>{/if}
       <button class="icon-btn" class:hidden={isMobile} title="Fullscreen (F11)" onclick={() => settings.set("fullscreen", !s.fullscreen)}><Icon name={s.fullscreen ? "fullscreen_exit" : "fullscreen"} /></button>
       <button class="icon-btn" title="Settings (S)" onclick={() => (showSettings = !showSettings)}><Icon name="tune" /></button>
     </header>
@@ -1199,8 +1224,9 @@
     <nav class="chrome bottom">
       <button class="icon-btn" title="Previous chapter ([)" disabled={!prev} onclick={() => goChapter(prev)}><Icon name="skip_previous" /></button>
       {#if pages.length > 1}
-        <input class="slider" class:rtl={rtl} type="range" min="0" max={pages.length - 1} value={current} oninput={seek} aria-label="Page" />
+        <input class="slider" class:rtl={rtl} type="range" min="0" max={pages.length - 1} value={current} oninput={(e) => seekTo(Number((e.target as HTMLInputElement).value))} aria-label="Page" />
       {/if}
+      <button class="icon-btn" title="Scroll to top (Home)" onclick={() => seekTo(0)}><Icon name="vertical_align_top" /></button>
       <button class="icon-btn" title="Chapters (C)" onclick={() => (showChapterList = true)}><Icon name="format_list_bulleted" /></button>
       <button class="icon-btn" class:active={chapter?.bookmark} title="Bookmark (B)" onclick={toggleBookmark}><Icon name="bookmark" fill={chapter?.bookmark} /></button>
       <button class="icon-btn" title="Next chapter (])" disabled={!next} onclick={() => goChapter(next)}><Icon name="skip_next" /></button>
@@ -1264,6 +1290,12 @@
       <div class="seg">
         {#each [["black", "Black"], ["gray", "Gray"], ["white", "White"]] as [b, label]}
           <button class:on={s.mangaBackground === b} onclick={() => settings.set("mangaBackground", b as typeof s.mangaBackground)}>{label}</button>
+        {/each}
+      </div>
+      <div class="label-large">Panel background</div>
+      <div class="seg">
+        {#each [["light", "Light"], ["dark", "Dark"]] as [v, label]}
+          <button class:on={s.mangaPanels === v} aria-pressed={s.mangaPanels === v} onclick={() => settings.set("mangaPanels", v as typeof s.mangaPanels)}>{label}</button>
         {/each}
       </div>
       <div class="row-s"><span>Dim</span>
@@ -1394,6 +1426,9 @@
   .stage.paged { display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; }
   .strip { margin: 0 auto; display: flex; flex-direction: column; align-items: center; }
   .slot { width: 100%; min-height: 200px; display: flex; justify-content: center; }
+  /* Its size is known (also after its picture was let go of): no placeholder height, which left gaps
+     under pages shorter than that, more so zoomed out. */
+  .slot.sized, .strip .slot.sized .page { min-height: 0; }
   .page { display: block; max-width: 100%; background: #1a1a1a; }
   .fit-width .strip .page { width: 100%; height: auto; }
   .strip .page { background: none; opacity: 0; }
@@ -1454,9 +1489,14 @@
   .keys dd { margin: 0; color: var(--on-surface-variant); }
   @media (max-width: 600px) {
     .sheet { left: 12px; right: 12px; width: auto; max-height: calc(100% - 96px - var(--safe-top) - var(--safe-bottom)); }
-    .chrome.bottom { gap: 2px; padding-left: 4px; padding-right: 4px; }
+    /* The slider gets a row of its own above the buttons, as in Android's own reader. */
+    .chrome.bottom { flex-wrap: wrap; justify-content: space-between; gap: 0; height: auto; padding: 8px 8px calc(4px + var(--safe-bottom)); }
+    .chrome.bottom .slider { order: -1; flex: 1 0 calc(100% - 16px); margin: 4px 8px; }
   }
   @media (pointer: coarse) { .seg button { height: 40px; } }
+  /* iPhone on its side: this page reaches both edges of the screen (+layout.svelte). */
+  :global(html.ios) .chrome { padding-left: calc(8px + var(--safe-left)); padding-right: calc(8px + var(--safe-right)); }
+  :global(html.ios) .sheet { right: calc(12px + var(--safe-right)); }
   @keyframes from-top { from { transform: translateY(-100%); opacity: 0; } }
   @keyframes from-bottom { from { transform: translateY(100%); opacity: 0; } }
   .err-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

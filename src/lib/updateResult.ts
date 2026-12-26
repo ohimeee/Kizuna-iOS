@@ -1,4 +1,4 @@
-// What to say after a library update. Android: what was found, and separately which sites had
+// What to say after a library update: what was found, and separately which sites had
 // problems, in readable words. The full errors are in the app log (src-tauri/src/errors.rs).
 import { updateSummary, type LibraryUpdateResult, type UpdateFailure } from "./api";
 
@@ -35,12 +35,7 @@ export function failureText(failures: UpdateFailure[]): string {
   return `${says.join(", and ")}. ${missed}.`;
 }
 
-export function updateMessages(r: LibraryUpdateResult, android: boolean): Message[] {
-  if (!android) {
-    const out: Message[] = [{ text: updateSummary(r) }];
-    if (r.errors.length) out.push({ text: `${r.errors.length} failed: ${r.errors[0]}`, ms: 8000 });
-    return out;
-  }
+export function updateMessages(r: LibraryUpdateResult): Message[] {
   if (!r.failures.length) return [{ text: updateSummary(r) }];
   const failed = failureText(r.failures);
   // Nothing was checked: "No new chapters" would be a guess.

@@ -9,7 +9,7 @@
   import { mangaEngine } from "$lib/mangaEngine.svelte";
   import { onboarding } from "$lib/onboarding.svelte";
   import { onMount } from "svelte";
-  import { isMobile } from "$lib/platform";
+  import { isIOS, isMobile } from "$lib/platform";
 
   // iOS keeps downloads in the app's own storage, so there's no folder to choose there.
   const STEPS = [
@@ -98,7 +98,7 @@
                 <Icon name="settings_backup_restore" size={28} />
                 <div class="choice-text">
                   <span class="title-medium">{isMobile ? "Coming from Android?" : "Coming from the phone?"}</span>
-                  <span class="body-small muted">Import a backup from Kizuna on Android (Settings → Data and storage → Create backup). Your library, progress, history and manga repos come across.</span>
+                  <span class="body-small muted">Import a backup from Kizuna on Android (Settings → Data and storage → Create backup). Your library, progress{isIOS ? " and history" : ", history and manga repos"} come across.</span>
                 </div>
                 <button class="btn tonal" disabled={backupImport.importing} onclick={() => backupImport.pick()}>{backupImport.importing ? "Importing…" : "Import backup"}</button>
               </div>

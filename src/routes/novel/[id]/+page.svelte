@@ -40,13 +40,14 @@
   import { downloads } from "$lib/downloads.svelte";
   import { settings } from "$lib/settings.svelte";
   import { DOWNLOADS_DELETED } from "$lib/reader/device";
-  import { isAndroid, isIOS, isMobile } from "$lib/platform";
+  import { hasMihon, isAndroid, isIOS, isMobile } from "$lib/platform";
   import { webUrl } from "$lib/webUrl";
   import { scanlatorsOf, withoutExcluded } from "$lib/scanlators";
   import { anyFilter, applyChapterPrefs, chapterLabel, DEFAULT_CHAPTER_PREFS, nextTri, type ChapterPrefs } from "$lib/chapterPrefs";
   import { libraryDuplicates } from "$lib/librarySort";
 
   const id = $derived(Number(page.params.id));
+  const tap = isMobile ? "tap" : "click";
 
   let view = $state<NovelView | null>(null);
   // Android local source (files on the phone): no website, nothing to download
@@ -100,13 +101,13 @@
     toast(`Downloading ${todo.length} chapter${todo.length === 1 ? "" : "s"}`);
   }
 
-  // Android: deleting downloads asks first (the chapter ids waiting for "Delete").
+  // Phones: deleting downloads asks first (the chapter ids waiting for "Delete").
   let confirmDeleteOpen = $state(false);
   let confirmDelete = $state<number[]>([]);
   function askDeleteDownloads(ids: number[]) {
     const have = ids.filter((i) => downloaded.has(i));
     if (!have.length) return;
-    if (isAndroid) {
+    if (isMobile) {
       confirmDelete = have;
       confirmDeleteOpen = true;
     } else deleteDownloads(have);
@@ -134,14 +135,26 @@
     // Back from the reader: once the list is in, bring the chapter just read into view.
     const fromChapter = navState.fromChapterId;
     restoredScroll = false;
+    openedAtLast = false;
     untrack(() => load(novelId).then(() => {
       if (fromChapter != null) return void scrollToChapter(fromChapter);
-      // iPhone: opened from the library or a list, a title starts at the chapter read last. Going
-      // back to a title keeps its own scroll position instead (snapshot below).
-      const last = view?.lastReadChapterId ?? (anyRead ? nextChapter?.id : null);
-      if (isIOS && !restoredScroll && view?.novel.id === novelId && last != null) void scrollToChapter(last);
+      openAtLastRead(novelId);
     }));
   });
+
+  // iPhone: opened from the library or a list, a title starts at the chapter read last. Going back
+  // to a title keeps its own scroll position instead (snapshot below). Done once: right away when
+  // the title and that chapter are here, else when the first load has brought them, unless the page
+  // was scrolled by hand meanwhile.
+  let openedAtLast = false;
+  function openAtLastRead(novelId: number) {
+    if (!isIOS || openedAtLast || restoredScroll || navState.fromChapterId != null || view?.novel.id !== novelId) return;
+    const last = view.lastReadChapterId ?? (anyRead ? nextChapter?.id : null);
+    if (last == null || !shown.some((c) => c.id === last)) return;
+    openedAtLast = true;
+    if ((panesEl?.scrollTop ?? 0) > 0 || (chScrollEl?.scrollTop ?? 0) > 0) return;
+    void scrollToChapter(last);
+  }
 
   // Back to this page (from a chapter or anywhere else): same scroll position as before. The page
   // scrolls as a whole on phones (.panes) and in the chapter panel on wide windows.
@@ -277,9 +290,10 @@
     try {
       view = await api.novelGet(novelId);
       custom = await api.novelCustomGet(novelId).catch(() => null);
-      if (!view.novel.initialized || view.chapters.length === 0 || (!isIOS && localStorage.getItem(`chapters-partial:${novelId}`))) {
-        // Manga: one request brings both (manga_refresh in commands.rs).
-        await (!isIOS && view.novel.kind !== "manga" ? firstLoad(novelId) : refresh());
+      if (view.novel.initialized) openAtLastRead(novelId);
+      if (!view.novel.initialized || view.chapters.length === 0 || localStorage.getItem(`chapters-partial:${novelId}`)) {
+        // Mihon manga: one request brings both (manga_refresh in commands.rs).
+        await (view.novel.kind !== "manga" || !hasMihon ? firstLoad(novelId) : refresh());
       }
     } catch (e) {
       error = errorText(e);
@@ -289,7 +303,7 @@
   // Why the chapter list is empty, when a refresh failed (e.g. a licensed MangaDex title).
   let refreshError = $state<string | null>(null);
 
-  /** A novel opened for the first time: details and chapters are asked for together, and each shows
+  /** A title opened for the first time: details and chapters are asked for together, and each shows
    *  as soon as it's in (one after the other took about twice as long, with an empty page). */
   async function firstLoad(novelId: number) {
     refreshing = true;
@@ -611,8 +625,8 @@
       <button class="icon-btn" title="Refresh" disabled={refreshing || !view} onclick={refresh}><Icon name="refresh" class={refreshing ? "spin" : ""} /></button>
       {#if view && !isLocal}
         {#if isMobile}<button class="icon-btn" title="Share" onclick={share}><Icon name={isIOS ? "ios_share" : "share"} /></button>{/if}
-        {#if isAndroid}<SiteMenu id={view.novel.id} url={siteUrl} />
-        {:else}<button class="icon-btn" title="Open in browser" onclick={async () => view && openUrl(isIOS ? siteUrl : await pageAddress(view.novel.id, siteUrl))}><Icon name="open_in_new" /></button>{/if}
+        {#if isMobile}<SiteMenu id={view.novel.id} url={siteUrl} />
+        {:else}<button class="icon-btn" title="Open in browser" onclick={async () => view && openUrl(await pageAddress(view.novel.id, siteUrl))}><Icon name="open_in_new" /></button>{/if}
       {/if}
     {/if}
   </header>
@@ -680,7 +694,7 @@
       <section class="chapters">
         <div class="ch-head">
           <span class="title-medium count">{view.chapters.length} {view.chapters.length === 1 ? "chapter" : "chapters"}</span>
-          {#if !isIOS && refreshing && view.chapters.length > 0}<div class="spinner small" title="Loading more chapters"></div>{/if}
+          {#if refreshing && view.chapters.length > 0}<div class="spinner small" title="Loading more chapters"></div>{/if}
           <span class="spacer"></span>
           <button class="chip" class:selected={anyFilter(prefs)} title="Filter, sort and display" onclick={() => (optsOpen = true)}>
             <Icon name="filter_list" size={18} />{anyFilter(prefs) ? "Filtered" : "Options"}
@@ -736,13 +750,13 @@
                 {#if isLocal}
                   <!-- local files are already on the phone: nothing to download -->
                 {:else if downloaded.has(c.id)}
-                  <DownloadCircle state="done" title="Downloaded (click to delete)" onclick={() => askDeleteDownloads([c.id])} />
+                  <DownloadCircle state="done" title="Downloaded ({tap} to delete)" onclick={() => askDeleteDownloads([c.id])} />
                 {:else if dl === "downloading"}
                   <DownloadCircle state="downloading" progress={downloads.progress[c.id]} title="Downloading…" />
                 {:else if dl === "queued"}
-                  <DownloadCircle state="queued" title="Queued (click to cancel)" onclick={() => api.downloadsCancel([c.id])} />
+                  <DownloadCircle state="queued" title="Queued ({tap} to cancel)" onclick={() => api.downloadsCancel([c.id])} />
                 {:else if dl === "failed"}
-                  <DownloadCircle state="failed" title={`Failed: ${downloads.errors[c.id] ?? ""} (click to retry)`} onclick={() => download([c.id])} />
+                  <DownloadCircle state="failed" title={`Failed: ${downloads.errors[c.id] ?? ""} (${tap} to retry)`} onclick={() => download([c.id])} />
                 {:else}
                   <DownloadCircle state="none" title="Download" onclick={() => download([c.id])} />
                 {/if}

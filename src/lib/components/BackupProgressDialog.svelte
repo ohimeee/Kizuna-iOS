@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Android: how far a running restore is (mounted once in the layout). Closing it doesn't stop
+  // How far a running restore is (mounted once in the layout). Closing it doesn't stop
   // the restore; the summary (BackupImportDialog) opens when it's done.
   import Dialog from "./Dialog.svelte";
   import { backupImport } from "$lib/backupImport.svelte";

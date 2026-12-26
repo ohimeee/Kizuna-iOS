@@ -7,7 +7,7 @@
   import { autoLibraryUpdate } from "$lib/autoLibraryUpdate.svelte";
   import ErrorLog from "$lib/components/ErrorLog.svelte";
   import { installAppLog, log } from "$lib/applog";
-  import { isAndroid, isIOS, isMobile } from "$lib/platform";
+  import { isAndroid, isIOS, isIPad, isMobile } from "$lib/platform";
   import { api, errorText } from "$lib/api";
   import { invoke } from "@tauri-apps/api/core";
   import { swipeBack } from "$lib/swipeBack";
@@ -56,8 +56,8 @@
       // Updated from the old Kotlin Kizuna: move its library in first (it skips onboarding).
       legacyImport.run().then((moved) => { if (!moved) onboarding.checkFirstRun(); });
       await tick();
-      if (isAndroid) {
-        // The system splash is up from the tap: fade it as soon as the library has its titles
+      if (isMobile) {
+        // The splash is up from the tap: fade it as soon as the library has its titles
         // (no minimum, 2026-12-10), capped in case the app starts on another screen.
         await Promise.race([firstScreen, new Promise((r) => setTimeout(r, 800))]);
       } else {
@@ -113,14 +113,15 @@
     if (/^\/(manga-)?reader\//.test(nav.from?.url?.pathname ?? "") && !/^\/(manga-)?reader\//.test(nav.to?.url?.pathname ?? "")) sync.soon();
     log("info", `page ${nav.to?.url.pathname ?? "?"}${nav.to?.url.search ?? ""}`);
   });
-  // Phones: holding a link or cover started Chromium's drag-and-drop, which floats a grey box with
-  // the link's text and URL (http://tauri.localhost/...) under the finger. Nothing here is dragged.
-  // Android: load the novel reader's code once the app has started and the phone is idle, so the
-  // first chapter opened from anywhere (title page, History, Updates) doesn't wait for it. A few
-  // seconds in, so it never competes with drawing the library.
+  // Phones: load the readers' code once the app has started and the phone is idle, so the first
+  // chapter opened from anywhere (title page, History, Updates) doesn't wait for it. Android reads
+  // manga in its own reader, so only iOS needs that page. A few seconds in, so it never competes
+  // with drawing the library.
   onMount(() => {
-    if (!isAndroid) return;
-    const preload = () => preloadCode("/reader/0").catch(() => {});
+    if (!isMobile) return;
+    const preload = () => {
+      for (const page of isIOS ? ["/reader/0", "/manga-reader/0"] : ["/reader/0"]) preloadCode(page).catch(() => {});
+    };
     const timer = setTimeout(() => {
       if ("requestIdleCallback" in window) requestIdleCallback(preload, { timeout: 2000 });
       else preload();
@@ -128,15 +129,23 @@
     return () => clearTimeout(timer);
   });
 
+  // Phones: holding a link or cover started Chromium's drag-and-drop, which floats a grey box with
+  // the link's text and URL (http://tauri.localhost/...) under the finger. Nothing here is dragged.
   onMount(() => {
     if (!isMobile) return;
     const noDrag = (e: DragEvent) => e.preventDefault();
+    // WebKit only applies :active (the pressed tints, vite.config.js) where a touch listener sees the touch.
+    const press = () => {};
     document.addEventListener("dragstart", noDrag);
-    return () => document.removeEventListener("dragstart", noDrag);
+    document.addEventListener("touchstart", press, { passive: true });
+    return () => {
+      document.removeEventListener("dragstart", noDrag);
+      document.removeEventListener("touchstart", press);
+    };
   });
 
-  // Desktop: automatic library updates while the app is open (Android's run in the background).
-  onMount(() => (isMobile ? undefined : autoLibraryUpdate.start((text) => toast(`Library update: ${text}`))));
+  // Desktop and iPhone: automatic library updates while the app is open (Android's run in the background).
+  onMount(() => (isAndroid ? undefined : autoLibraryUpdate.start((text) => toast(`Library update: ${text}`))));
 
   onMount(() => {
     const autoBackup = () => {
@@ -217,8 +226,8 @@
 
   // The reader is full-window, no rail.
   const immersive = $derived(page.url.pathname.startsWith("/reader") || page.url.pathname.startsWith("/manga-reader"));
-  // Android: a title or a source takes the whole screen too, without the tab bar.
-  const bare = $derived(isAndroid && !immersive && /^\/(novel|browse)\/./.test(page.url.pathname));
+  // Phones: a title or a source takes the whole screen too, without the tab bar. iPads keep their rail.
+  const bare = $derived(isMobile && !isIPad && !immersive && /^\/(novel|browse)\/./.test(page.url.pathname));
 </script>
 
 {#if settings.loaded}
@@ -226,7 +235,7 @@
     {#if settings.values.incognito && !immersive}
       <!-- like Android's banner: never forget nothing is being saved (not in the full-window readers) -->
       <!-- clicking the bar turns it off (tooltip + hover tint are the hint) -->
-      <button class="incognito-bar" title="Click to turn off incognito mode" onclick={() => settings.set("incognito", false)}>
+      <button class="incognito-bar" title="{isMobile ? "Tap" : "Click"} to turn off incognito mode" onclick={() => settings.set("incognito", false)}>
         <span class="inc-msg">
           <Icon name="visibility_off" size={15} />
           <b>Incognito mode</b>
@@ -235,7 +244,7 @@
     {/if}
     {#if settings.values.libraryDownloadedOnly && !immersive}
       <!-- Mihon's second strip: the library only shows titles with downloads. Stacks under incognito. -->
-      <button class="incognito-bar downloaded-bar" title="Click to turn off Downloaded only" onclick={() => settings.set("libraryDownloadedOnly", false)}>
+      <button class="incognito-bar downloaded-bar" title="{isMobile ? "Tap" : "Click"} to turn off Downloaded only" onclick={() => settings.set("libraryDownloadedOnly", false)}>
         <span class="inc-msg">
           <Icon name="download" size={15} />
           <b>Downloaded only</b>
@@ -251,9 +260,9 @@
 {#if settings.loaded && onboarding.open}<Onboarding />{/if}
 {#if settings.loaded && appLock.locked}<AppLock />{/if}
 <BackupImportDialog />
-{#if !isIOS}<BackupProgressDialog />{/if}
+<BackupProgressDialog />
 <LegacyImportDialog />
-<Toasts aboveTabs={isAndroid && !immersive && !bare} />
+<Toasts aboveTabs={isMobile && !immersive && !bare} />
 <UpdateDialog />
 <IosUpdateDialog />
 <!-- The on-screen error log is for test builds; published APKs are built with VITE_SHIP=1. -->
@@ -276,11 +285,13 @@
     box-sizing: border-box;
   }
   .shell.immersive { padding-top: 0; }
-  /* Android on its side: the pages' own 16px margin counts towards the camera's gap. */
-  :global(html.android) .shell:not(.immersive) {
+  /* Phones on their side: the pages' own 16px margin counts towards the camera's or notch's gap. */
+  :global(html.mobile) .shell:not(.immersive) {
     padding-left: max(0px, var(--safe-left) - 16px);
     padding-right: max(0px, var(--safe-right) - 16px);
   }
+  /* iPhone on its side: the readers reach both edges and keep their own bars and text clear of the notch. */
+  :global(html.ios) .shell.immersive { padding-left: 0; padding-right: 0; }
   .app {
     display: flex;
     flex: 1;
@@ -326,6 +337,8 @@
   /* The root isn't captured at all: the tab bar and status strip stay live instead of being
      swapped for a snapshot. */
   :global(:root) { view-transition-name: none; }
+  /* A tap during the slide reaches the page instead of being swallowed by the snapshots. */
+  :global(::view-transition) { pointer-events: none; }
   :global(::view-transition-old(page)),
   :global(::view-transition-new(page)) {
     animation-duration: 260ms;

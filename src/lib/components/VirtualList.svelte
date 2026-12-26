@@ -9,7 +9,7 @@
   // for 50 chapter rows on the emulator, so the screen ran ahead of the rows and went blank).
   // Row components must therefore cope with their props changing to another item.
   import { onMount, tick, untrack, type Snippet } from "svelte";
-  import { isAndroid } from "$lib/platform";
+  import { isMobile } from "$lib/platform";
 
   let {
     items,
@@ -34,9 +34,9 @@
   let start = $state(0);
   let end = $state(0);
 
-  // Android: a list opens with just the rows in view; the extra ones follow once the page is up, or
+  // Phones: a list opens with just the rows in view; the extra ones follow once the page is up, or
   // on the first scroll. Building them all first held up the app's start.
-  let opening = isAndroid;
+  let opening = isMobile;
   const h = $derived(rowHeight || estimate);
   const slice = $derived(items.slice(start, end));
 

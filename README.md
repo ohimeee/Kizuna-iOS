@@ -58,12 +58,14 @@ and open it in SideStore (My Apps → **+**).
 
 - The same novel sources as Kizuna on Android and Windows, including sites behind a Cloudflare
   check (you complete the check yourself when a site asks)
-- Manga: MangaDex, WEBTOON and over 70 more sites, with a paged or long-strip reader (18+ sources
+- Manga: MangaDex, WEBTOON and over 80 more sites, with a paged or long-strip reader (18+ sources
   stay hidden until you turn on "Show 18+")
 - Library with categories, updates, reading history and statistics
 - A customizable novel reader: themes, fonts, text size, spacing, auto-scroll
 - Offline downloads for novels and manga
-- Import your library, progress and history from a Kizuna backup on Android
+- Search all sources at once, and move a title to another source with its progress
+- Import your library, progress and history from a Kizuna backup on Android, and make backups of
+  your own (one is also made every day)
 - Swipe back, long-press to select chapters, haptics, and support for Reduce Motion
 
 ## Building

@@ -19,6 +19,7 @@ const setup = () => {
   const svg = (n, h) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 ${h}"><rect width="800" height="${h}" fill="hsl(${n * 45} 40% 70%)"/><text x="400" y="${h / 2}" font-size="120" text-anchor="middle">${n}</text></svg>`)}`;
   const fix = () => document.querySelectorAll("img.page").forEach((img) => {
     if (img.src.startsWith("kimg")) {
+      img.dataset.src = img.src; // what the reader asked for
       const n = Number(decodeURIComponent(img.src).match(/\/p\/(\d+)/)?.[1] ?? 0) + 1;
       img.src = svg(n, 1200);
     }
@@ -128,20 +129,23 @@ try {
   await p.evaluate(() => window.__t.release());
   await p.waitForTimeout(500);
   check("short pull springs back", p.url().endsWith("/4001") && (await counter()) === "8 / 8" && !(await hint()), p.url());
+  // Reaching the limit switches (chapterPull.ts): no letting go needed.
   await p.evaluate(() => window.__t.drag(350, 400, 30, 400));
-  const h2 = await hint();
-  check("long pull arms the next chapter", /ready/.test(h2) && /Release for the next chapter/.test(h2) && /Chapter 2/.test(h2), h2);
-  await p.screenshot({ path: `${out}/manga-paged-pull.png` });
-  await p.evaluate(() => window.__t.release());
   await p.waitForFunction(() => location.pathname.endsWith("/4002"), null, { timeout: 5000 }).catch(() => {});
+  await p.evaluate(() => window.__t.release());
   await p.waitForSelector(".counter", { timeout: 10000 });
   await p.evaluate(setup);
-  check("release opens the next chapter", p.url().endsWith("/4002") && (await counter()) === "1 / 8", `${p.url()} ${await counter()}`);
-  await p.evaluate(() => window.__t.drag(30, 400, 350, 400));
+  check("long pull opens the next chapter while still held", p.url().endsWith("/4002") && (await counter()) === "1 / 8", `${p.url()} ${await counter()}`);
+  await p.evaluate(() => window.__t.drag(100, 400, 170, 400));
   const h3 = await hint();
   check("pull right on the first page offers the previous chapter", /left/.test(h3) && /previous/.test(h3) && /Chapter 1/.test(h3), h3);
   await p.evaluate(() => window.__t.release());
+  await p.waitForTimeout(500);
+  check("…a short one stays", p.url().endsWith("/4002"), p.url());
+  await p.evaluate(() => window.__t.drag(30, 400, 350, 400));
   await p.waitForFunction(() => location.pathname.endsWith("/4001"), null, { timeout: 5000 }).catch(() => {});
+  await p.evaluate(() => window.__t.release());
+  check("…a long one opens it", p.url().endsWith("/4001"), p.url());
   await p.waitForSelector(".counter", { timeout: 10000 });
   await p.evaluate(setup);
   await p.evaluate(() => window.__t.drag(30, 400, 350, 400));
@@ -187,6 +191,22 @@ try {
   const under3 = await pageAt();
   check("webtoon double tap zoom stays on the same page", under3 === under0, `page ${under0} -> ${under3}`);
 
+  // ---- "Panel background" (reader settings): light unless the reader picks dark, and back again
+  const asked = () => p.evaluate(() => [...document.querySelectorAll("img.page[data-src]")].map((i) => /[?&]d=1/.test(i.dataset.src)));
+  const pick = async (label) => {
+    if (!(await p.locator(".chrome.top").isVisible())) { await p.evaluate(() => window.__t.tap(196, 400)); await p.waitForTimeout(600); }
+    await p.locator('[title="Settings (S)"]').click();
+    await p.locator(".sheet .seg button", { hasText: new RegExp(`^${label}$`) }).last().click();
+    await p.waitForTimeout(300);
+    await p.keyboard.press("s");
+    await p.waitForTimeout(300);
+  };
+  check("panel background is light by default", (await asked()).length > 0 && (await asked()).every((d) => !d));
+  await pick("Dark");
+  check("Dark asks for the dark pages", (await asked()).length > 0 && (await asked()).every((d) => d));
+  await pick("Light");
+  check("Light goes back to the originals", (await asked()).every((d) => !d));
+
   // ---- webtoon: pull up past the bottom for the next chapter
   await p.goto(`http://localhost:${PORT}/manga-reader/4001`, { waitUntil: "load" });
   await p.waitForSelector(".strip", { timeout: 15000 });
@@ -210,13 +230,16 @@ try {
   await p.evaluate(() => window.__t.release());
   await p.waitForTimeout(400);
   check("short webtoon pull springs back", p.url().endsWith("/4001") && !(await hint()) && (await p.evaluate(() => document.querySelector(".strip").style.transform)) === "", p.url());
-  await p.evaluate(() => window.__t.drag(196, 650, 196, 300));
+  await p.evaluate(() => window.__t.drag(196, 650, 196, 580));
   const st = await p.evaluate(() => document.querySelector(".strip").style.transform);
-  check("long webtoon pull moves the strip and arms", /ready/.test(await hint()) && /translateY\(-/.test(st), `${await hint()} ${st}`);
+  check("webtoon pull moves the strip", /translateY\(-/.test(st), st);
   await p.screenshot({ path: `${out}/manga-webtoon-pull.png` });
   await p.evaluate(() => window.__t.release());
+  await p.waitForTimeout(400);
+  await p.evaluate(() => window.__t.drag(196, 650, 196, 300));
   await p.waitForFunction(() => location.pathname.endsWith("/4002"), null, { timeout: 5000 }).catch(() => {});
-  check("webtoon release opens the next chapter", p.url().endsWith("/4002"), p.url());
+  await p.evaluate(() => window.__t.release());
+  check("long webtoon pull opens the next chapter while still held", p.url().endsWith("/4002"), p.url());
   await b.close();
 } catch (e) {
   results.push("ERROR " + e.message);

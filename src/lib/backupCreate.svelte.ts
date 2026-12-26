@@ -1,9 +1,9 @@
 // Creating a backup (More -> Library): a .tachibk that restores here and in the old Android app.
-// Desktop asks where to save it first; Android builds it, then shows the system "Save to…" picker.
+// Desktop asks where to save it first; phones build it, then show the system's "save to" picker.
 import { save } from "@tauri-apps/plugin-dialog";
 import { toast } from "$lib/components/Toasts.svelte";
 import { api, errorText } from "./api";
-import { isAndroid } from "./platform";
+import { isMobile } from "./platform";
 
 class BackupCreateStore {
   creating = $state(false);
@@ -13,7 +13,7 @@ class BackupCreateStore {
     this.creating = true;
     try {
       let path: string | undefined;
-      if (!isAndroid) {
+      if (!isMobile) {
         const chosen = await save({
           defaultPath: await api.backupFileName(),
           filters: [{ name: "Kizuna backup", extensions: ["tachibk"] }],
@@ -43,7 +43,7 @@ class LibraryExportStore {
     this.exporting = true;
     try {
       let path: string | undefined;
-      if (!isAndroid) {
+      if (!isMobile) {
         const chosen = await save({ defaultPath: await api.libraryExportFileName(), filters: [{ name: "CSV", extensions: ["csv"] }] });
         if (!chosen) return;
         path = chosen;

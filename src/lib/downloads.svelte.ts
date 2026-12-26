@@ -57,9 +57,17 @@ class DownloadsStore {
       if (this.autoPaused) {
         this.autoPaused = false;
         this.paused = false;
-        api.downloadsSetPaused(false).catch(console.error);
+        // Read it again after: an answer asked for before this would show the queue as paused.
+        api.downloadsSetPaused(false).then(() => this.refresh()).catch(console.error);
       }
     }
+  }
+
+  /** The Pause / Resume button. A pause picked here stays when the app is left and opened again. */
+  async togglePause() {
+    this.autoPaused = false;
+    await api.downloadsSetPaused(!this.paused);
+    await this.refresh();
   }
 
   /** A failure of the chapter that was downloading when the app was hidden: queue it again. */

@@ -1,10 +1,11 @@
 <script lang="ts">
-  // Browse -> "Sources to install" (Android): see missingSources.svelte.ts. Novels and
+  // Browse -> "Sources to install": see missingSources.svelte.ts. Novels and
   // Manga each list their own, with a link to the other when it still needs some too.
   import { untrack } from "svelte";
   import { goto } from "$app/navigation";
   import Icon from "./Icon.svelte";
   import SourceIcon from "./SourceIcon.svelte";
+  import { hasMihon } from "$lib/platform";
   import { missingSources as store } from "$lib/missingSources.svelte";
 
   // `installed`: anything that changes when sources are installed or removed. `onchange`: after an
@@ -22,6 +23,8 @@
   const list = $derived(all ? mine : mine.slice(0, FEW));
   const other = $derived(kind === "novel" ? "manga" : "novel");
   const others = $derived(store.of(other).length);
+  /** iPhone: a manga source from an Android backup can't be installed, only moved away from. */
+  const lost = (k: string) => k === "manga" && !hasMihon;
   const openExtensions = () => (onextensions ? onextensions() : goto("/browse?kind=manga&tab=extensions"));
 
   /** A source restored before its name was kept shows as "Source <id>": the repo or source list
@@ -43,7 +46,7 @@
 {#if mine.length || others}
   <section class="missing" aria-label="Sources to install">
     {#if mine.length}
-    <h2 class="title-medium">{kind === "novel" ? "Novel" : "Manga"} sources to install <span class="count label-small">{mine.length}</span></h2>
+    <h2 class="title-medium">{lost(kind) ? "Missing manga sources" : kind === "novel" ? "Novel sources to install" : "Manga sources to install"} <span class="count label-small">{mine.length}</span></h2>
     <p class="body-small muted">Titles in your library need these to open and update.</p>
     <ul>
       {#each list as m (m.id)}
@@ -53,7 +56,7 @@
           <div class="text">
             <div class="body-large name">{nameOf(m)}</div>
             <div class="body-small muted">
-              {m.titles} title{m.titles === 1 ? "" : "s"}{#if offer?.type === "none"}<br />{m.kind === "manga" ? "Not in the repos you've added" : "No longer available"}{:else if offer?.type === "installed"}<br />Installed, but not loaded{:else if offer?.type === "unknown"}<br />Couldn't load the source list{/if}
+              {m.titles} title{m.titles === 1 ? "" : "s"}{#if offer?.type === "none"}<br />{m.kind === "manga" ? "Not in the repos you've added" : "No longer available"}{:else if offer?.type === "unavailable"}<br />Not available on iPhone. Open one of its titles and tap Migrate to move it to another source.{:else if offer?.type === "installed"}<br />Installed, but not loaded{:else if offer?.type === "unknown"}<br />Couldn't load the source list{/if}
             </div>
           </div>
           {#if store.busy[m.id] || (!offer && store.looking)}
@@ -76,7 +79,7 @@
     {/if}
     {/if}
     {#if others}
-      <a class="btn text other" href="/browse?kind={other === "novel" ? "novels" : "manga"}">{others} {other} source{others === 1 ? "" : "s"} to install{mine.length ? " too" : ""}<Icon name="chevron_right" size={18} /></a>
+      <a class="btn text other" href="/browse?kind={other === "novel" ? "novels" : "manga"}">{others} {lost(other) ? "missing " : ""}{other} source{others === 1 ? "" : "s"}{lost(other) ? "" : ` to install${mine.length ? " too" : ""}`}<Icon name="chevron_right" size={18} /></a>
     {/if}
   </section>
 {/if}

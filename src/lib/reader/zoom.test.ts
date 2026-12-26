@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampPan, scrollAfterZoom, swipeCommits, zoomAt } from "./zoom";
+import { clampPan, scrollAfterZoom, settleStrip, stripDoubleTap, stripPinch, stripShift, swipeCommits, zoomAt } from "./zoom";
 
 describe("zoomAt", () => {
   it("keeps the focal point fixed", () => {
@@ -37,6 +37,43 @@ describe("scrollAfterZoom", () => {
   });
   it("never scrolls negative", () => {
     expect(scrollAfterZoom(0, 0, 100, 100, 0.5)).toEqual({ left: 0, top: 0 });
+  });
+});
+
+describe("webtoon strip zoom", () => {
+  it("goes out to half size and in to 3x", () => {
+    expect(stripPinch(1, 0.7)).toBeCloseTo(0.7);
+    expect(stripPinch(1, 0.2)).toBe(0.5);
+    expect(stripPinch(0.5, 0.5)).toBe(0.5);
+    expect(stripPinch(2, 4)).toBe(3);
+  });
+  it("settles on exactly 1 when nearly there, and stays zoomed out otherwise", () => {
+    expect(settleStrip(0.96)).toBe(1);
+    expect(settleStrip(1.04)).toBe(1);
+    expect(settleStrip(0.9)).toBe(0.9);
+    expect(settleStrip(0.5)).toBe(0.5);
+  });
+  it("double tap returns to 1 from both sides, and zooms in from 1", () => {
+    expect(stripDoubleTap(0.5)).toBe(1);
+    expect(stripDoubleTap(2)).toBe(1);
+    expect(stripDoubleTap(1)).toBe(2);
+  });
+});
+
+describe("stripShift", () => {
+  // Where the strip's left edge ends up with the shift applied.
+  const left = (l: number, w: number, ox: number, r: number, view: number) => l + ox * (1 - r) + stripShift(l, w, ox, r, view);
+  it("centres a strip narrower than the screen wherever the fingers are", () => {
+    expect(left(0, 400, 50, 0.5, 400)).toBeCloseTo(100);
+    expect(left(0, 400, 390, 0.5, 400)).toBeCloseTo(100);
+  });
+  it("follows the fingers when zooming in, without a gap at the edges", () => {
+    expect(stripShift(0, 400, 100, 2, 400)).toBeCloseTo(0);
+    expect(left(0, 400, 0, 2, 400)).toBeCloseTo(0);
+    expect(left(-400, 800, 700, 0.6, 400)).toBeCloseTo(-80); // 480 wide: its right edge stays at the screen's
+  });
+  it("doesn't jump as the strip becomes narrower than the screen", () => {
+    expect(left(-200, 800, 300, 0.5001, 400)).toBeCloseTo(left(-200, 800, 300, 0.4999, 400), 0);
   });
 });
 

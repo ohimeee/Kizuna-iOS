@@ -19,7 +19,7 @@
   import { updater } from "$lib/updater.svelte";
   import { toast } from "$lib/components/Toasts.svelte";
   import { mangaEngine } from "$lib/mangaEngine.svelte";
-  import { hasSync, isAndroid, isMobile, isIOS } from "$lib/platform";
+  import { hasSync, isAndroid, isIPad, isMobile, isIOS } from "$lib/platform";
   import Dialog from "$lib/components/Dialog.svelte";
   import Select from "$lib/components/Select.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
@@ -149,7 +149,7 @@
   });
   async function shareLogs() {
     try {
-      if (isAndroid) {
+      if (isMobile) {
         await api.logShare(await envLine());
       } else {
         await navigator.clipboard.writeText(`${await envLine()}\n\n${await api.logRead()}`);
@@ -200,7 +200,7 @@
   async function saveAuto(b: AutoBackup) {
     try {
       let path: string | undefined;
-      if (!isAndroid) {
+      if (!isMobile) {
         const { save } = await import("@tauri-apps/plugin-dialog");
         const chosen = await save({ defaultPath: b.name, filters: [{ name: "Kizuna backup", extensions: ["tachibk"] }] });
         if (!chosen) return;
@@ -268,16 +268,15 @@
     }
   }
 
-  // iPhone/iPad: updates come from SideStore; this only says whether a newer release is out.
-  let iosChecking = $state(false);
-  async function checkIosUpdates() {
-    iosChecking = true;
-    const found = await iosUpdate.check(true);
-    iosChecking = false;
-    if (!found) toast("You're on the latest version");
-  }
-
+  // iPhone/iPad: updates come from SideStore; the check says whether a newer release is out and how
+  // to get it (IosUpdateDialog).
+  const checkingUpdates = $derived(isIOS ? iosUpdate.checking : updater.checking);
   async function checkUpdates() {
+    if (isIOS) {
+      const found = await iosUpdate.check(true);
+      if (!found) toast(iosUpdate.lastError ? "Couldn't check for updates. Check your internet connection." : "You're up to date");
+      return;
+    }
     const found = await updater.check();
     if (!found) toast(updater.lastError ? "Couldn't check for updates" : "You're on the latest version");
   }
@@ -299,8 +298,8 @@
   // Phones get Android's More screen: a menu (logo, toggles, rows) whose entries open one part
   // of this page at a time (/more?section=...). Desktop and iPad keep the single wide page.
   let width = $state(typeof window === "undefined" ? 1024 : window.innerWidth);
-  // Android keeps its menu when turned sideways too.
-  const phone = $derived(isAndroid || (isMobile && width <= 600));
+  // Phones keep the menu when turned sideways too; an iPad has it only in a narrow window.
+  const phone = $derived(isMobile && (!isIPad || width <= 600));
   type Section = "settings" | "appearance" | "library" | "downloads" | "browse" | "security" | "data" | "about" | "help";
   const SECTION_TITLES: Record<Section, string> = {
     settings: "Settings",
@@ -318,7 +317,7 @@
   const SETTINGS_PAGES: [Section, string, string, string][] = [
     ["appearance", "palette", "Appearance", "Theme, dates and times"],
     ["library", "local_library", "Library", "Categories and automatic updates"],
-    ["downloads", "download", "Downloads", "Automatic downloads, Wi-Fi, deleting read chapters"],
+    ["downloads", "download", "Downloads", isIOS ? "Automatic downloads, deleting read chapters" : "Automatic downloads, Wi-Fi, deleting read chapters"],
     ["browse", "explore", "Browse", "Source listings"],
     ...(isAndroid ? ([["security", "lock", "Security and privacy", "App lock, secure screen, notifications"]] as [Section, string, string, string][]) : []),
   ];
@@ -445,11 +444,9 @@
         <section class="menu">
           <a class="row link" href="/more?section=settings"><Icon name="settings" /><span>Settings</span></a>
           <button class="row link btn-row" onclick={() => openUrl(KOFI)}><Icon name="volunteer_activism" /><span>Support Us</span></button>
-          {#if isAndroid}
-          <button class="row link btn-row" disabled={updater.checking} onclick={checkUpdates}>
-            <Icon name="update" /><span>{updater.checking ? "Checking…" : "Check for updates"}</span>
+          <button class="row link btn-row" disabled={checkingUpdates} onclick={checkUpdates}>
+            <Icon name="update" /><span>{checkingUpdates ? "Checking…" : "Check for updates"}</span>
           </button>
-          {/if}
           <a class="row link" href="/more?section=about"><Icon name="info" /><span>About</span></a>
           <a class="row link" href="/more?section=help"><Icon name="help" /><span>Help</span></a>
         </section>
@@ -520,11 +517,9 @@
           <span class="two-line"><span>Sync between devices</span><span class="body-small muted">{sync.status?.enabled ? "On, through Google Drive" : "Library, progress and history, through your Google Drive"}</span></span>
         </a>
         {/if}
-        {#if !isIOS}
         <h3 class="group label-medium">Automatic updates</h3>
         <Select variant="row" icon="refresh" title="Check for new chapters" description={isAndroid ? "Checks your library for new chapters, also while the app is closed" : "Checks your library for new chapters while Kizuna is open"}
           value={settings.values.libraryUpdateHours} options={UPDATE_INTERVALS} onchange={setUpdateHours} />
-        {/if}
         {#if isAndroid}
         {#if settings.values.libraryUpdateHours > 0}
           <div class="auto-cats">
@@ -714,7 +709,7 @@
           <Icon name="upload" /><span>{backupCreate.creating ? "Creating backup…" : "Create backup"}</span>
         </button>
         <button class="row link btn-row" disabled={backupImport.importing} onclick={() => backupImport.pick()}>
-          <Icon name="settings_backup_restore" /><span>{backupImport.importing ? "Restoring…" : isAndroid ? "Restore backup" : "Import backup from the phone app"}</span>
+          <Icon name="settings_backup_restore" /><span>{backupImport.importing ? "Restoring…" : isMobile ? "Restore backup" : "Import backup from the phone app"}</span>
         </button>
         <Select variant="row" icon="schedule" title="Automatic backups" description="Kept in the app; save one elsewhere to survive an uninstall"
           value={settings.values.autoBackupHours} options={[[0, "Off"], [12, "Every 12 hours"], [24, "Daily"], [48, "Every 2 days"], [168, "Weekly"]]}
@@ -753,7 +748,7 @@
         </label>
         <button class="row link btn-row" onclick={shareLogs}>
           <Icon name="share" />
-          <span class="two-line"><span>{isAndroid ? "Share logs" : "Copy logs"}</span><span class="body-small muted">For a bug report. May name titles and sites you opened{logBytes ? ` · ${sizeText(logBytes)}` : ""}</span></span>
+          <span class="two-line"><span>{isMobile ? "Share logs" : "Copy logs"}</span><span class="body-small muted">For a bug report. May name titles and sites you opened{logBytes ? ` · ${sizeText(logBytes)}` : ""}</span></span>
         </button>
         <button class="row link btn-row" onclick={clearLogs}>
           <Icon name="delete" /><span>Clear logs</span>
@@ -816,14 +811,13 @@
       {#if shows("about")}
       <section id="sec-about">
         <h2 class="label-large">About</h2>
-        {#if !isIOS}
         <!-- Kizuna's own About card: the mark, the name and what 絆 means, with the version and
              the links that leave the app (the site covers Android and Windows). -->
         <div class="about-card">
           <img src="/logo.png" alt="" />
           <div class="about-name">
             <span class="title-large">Kizuna</span>
-            <span class="body-small muted"><span lang="ja">絆</span> means bond · {isAndroid ? "Android" : "Windows"} {version}</span>
+            <span class="body-small muted"><span lang="ja">絆</span> means bond · {isAndroid ? "Android" : isIOS ? "iOS" : "Windows"} {version}</span>
           </div>
           <div class="about-pills">
             <button class="pill" onclick={() => openUrl(SITE)}><Icon name="public" size={18} />Website</button>
@@ -831,31 +825,21 @@
             <button class="pill" onclick={() => openUrl(KOFI)}><Icon name="favorite" size={18} fill />Ko-fi</button>
           </div>
         </div>
-        {:else}
-        <div class="row"><span>Kizuna for iOS</span><span class="muted">{version}</span></div>
-        {/if}
         <button class="row link btn-row" onclick={showWhatsNew}>
           <Icon name="article" /><span>What's new in {version}</span>
         </button>
-        {#if isAndroid}
-        <!-- in the More menu itself -->
-        {:else if !isIOS}
-        <button class="row link btn-row" disabled={updater.checking} onclick={checkUpdates}>
-          <Icon name="update" /><span>{updater.checking ? "Checking…" : "Check for updates"}</span>
-        </button>
-        {:else}
-        <button class="row link btn-row" disabled={iosChecking} onclick={checkIosUpdates}>
-          <Icon name="update" /><span>{iosChecking ? "Checking…" : "Check for updates"}</span>
+        {#if !phone}
+        <!-- phones: in the More menu itself -->
+        <button class="row link btn-row" disabled={checkingUpdates} onclick={checkUpdates}>
+          <Icon name="update" /><span>{checkingUpdates ? "Checking…" : "Check for updates"}</span>
         </button>
         {/if}
         <button class="row link btn-row" onclick={() => (onboarding.open = true)}>
           <Icon name="explore" /><span>Onboarding guide</span>
         </button>
-        {#if !isIOS}
         <button class="row link btn-row" onclick={() => openUrl(`${SITE}/privacy`)}>
           <Icon name="lock" /><span>Privacy policy</span>
         </button>
-        {/if}
       </section>
 
       {/if}
@@ -863,13 +847,11 @@
       {#if shows("help")}
       <section id="sec-help">
         <h2 class="label-large">Help & support</h2>
-        {#if !isIOS}
         <button class="row link btn-row" onclick={() => openUrl(`${SITE}/docs/getting-started`)}>
           <Icon name="menu_book" />
-          <span class="two-line"><span>User guide</span><span class="body-small muted">Getting started, sources, sync and common problems</span></span>
+          <span class="two-line"><span>User guide</span><span class="body-small muted">{hasSync ? "Getting started, sources, sync and common problems" : "Getting started, sources and common problems"}</span></span>
           <Icon name="open_in_new" size={18} class="ext" />
         </button>
-        {/if}
         <button class="row link btn-row" onclick={() => openIssue("bug")}>
           <Icon name="bug_report" />
           <span class="two-line"><span>Report a problem</span><span class="body-small muted">Tell us what went wrong; your app and {isAndroid ? "Android" : isMobile ? "iOS" : "Windows"} version are added for you</span></span>
@@ -890,7 +872,7 @@
         </button>
         {#if !isAndroid}<button class="row link btn-row" onclick={() => openUrl(ANDROID)}>
           <Icon name="android" />
-          <span class="two-line"><span>Kizuna for Android</span><span class="body-small muted">The phone app, with the same sources</span></span>
+          <span class="two-line"><span>Kizuna for Android</span><span class="body-small muted">{isIOS ? "The app for Android phones" : "The phone app, with the same sources"}</span></span>
           <Icon name="open_in_new" size={18} class="ext" />
         </button>{/if}
         <div class="body-small muted note">

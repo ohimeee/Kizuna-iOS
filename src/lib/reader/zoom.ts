@@ -39,6 +39,30 @@ export function scrollAfterZoom(left: number, top: number, mx: number, my: numbe
   return { left: Math.max(0, (left + mx) * k - mx), top: Math.max(0, (top + my) * k - my) };
 }
 
+/** How far the webtoon strip zooms: out to half size, as in Android's own reader, and in to 3x. */
+export const STRIP_MIN = 0.5;
+export const STRIP_MAX = 3;
+
+/** The strip's zoom while a pinch that began at `from` has spread the fingers `ratio` times. */
+export const stripPinch = (from: number, ratio: number) => clamp(from * ratio, STRIP_MIN, STRIP_MAX);
+
+/** The zoom a pinch settles on: nearly the normal size is exactly it. */
+export const settleStrip = (z: number) => (Math.abs(z - 1) <= 0.05 ? 1 : z);
+
+/** A double tap: back to the normal size from any zoom, in or out, else 2x. */
+export const stripDoubleTap = (z: number) => (Math.abs(z - 1) > 0.01 ? 1 : 2);
+
+/**
+ * How far to move the strip sideways while it's drawn `r` times larger around its own x `originX`,
+ * so it looks as it will once laid out: centred when narrower than the screen, else covering it.
+ * `left` and `width` are the strip's before the pinch, on a screen `view` px wide.
+ */
+export function stripShift(left: number, width: number, originX: number, r: number, view: number): number {
+  const w = width * r;
+  const at = left + originX * (1 - r);
+  return (w <= view ? (view - w) / 2 : clamp(at, view - w, 0)) - at;
+}
+
 /** Whether a horizontal drag of `dx` px at `speed` px/ms should turn the page. */
 export function swipeCommits(dx: number, speed: number, width: number): boolean {
   return Math.abs(dx) > width * 0.25 || (Math.abs(speed) > 0.45 && Math.abs(dx) > 30);

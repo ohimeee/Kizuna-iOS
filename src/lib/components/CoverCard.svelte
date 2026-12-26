@@ -1,7 +1,8 @@
 <script module lang="ts">
-  import { isIOS, isMobile } from "$lib/platform";
+  import { isMobile } from "$lib/platform";
   import { api } from "$lib/api";
   import { queueCover } from "$lib/coverQueue";
+  import { isRoutedCover } from "$lib/manga";
 
   // Phones have no web inspector: the first few covers that fail to load put the reason
   // (the image route's status and message) into the on-screen error log.
@@ -53,11 +54,11 @@
 
   let failed = $state(false);
   let retried = $state(false);
-  /** Android, manga covers: the URL only answers from the image cache (`&q=1`) until the app has
+  /** Manga covers: the URL only answers from the image cache (`&q=1`) until the app has
    *  fetched the cover, so a download never holds up the covers that are ready (images.rs). */
   let fetched = $state(false);
   let card = $state<HTMLElement>();
-  const viaApp = $derived(!isIOS && !!cover?.includes("kimg.localhost/i?s=") && cover.endsWith("&t=1"));
+  const viaApp = $derived(isRoutedCover(cover));
   // Virtualized grids reuse a card for another title: start over when the cover changes.
   let lastCover: string | null = null;
   $effect.pre(() => {

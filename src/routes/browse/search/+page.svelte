@@ -16,7 +16,7 @@
   import { sources } from "$lib/sources.svelte";
   import { settings } from "$lib/settings.svelte";
   import { mangaApi, mangaCover, mangaSourceFilter, type CachedSource } from "$lib/manga";
-  import { hasMihon, isAndroid, isIOS } from "$lib/platform";
+  import { hasMihon, isAndroid } from "$lib/platform";
   import { splitPinned } from "$lib/pins";
   import { log } from "$lib/applog";
 
@@ -101,9 +101,8 @@
   });
 
   /** The sources one search goes to, A-Z within the kind; pinned ones first (searched first and
-   * listed first, like Mihon), except on iOS. */
+   * listed first, like Mihon). */
   function targets(): { id: string; name: string; lang: string }[] {
-    if (isIOS) return allTargets();
     const { pinned, rest } = splitPinned(allTargets(), settings.values.pinnedSources);
     return [...pinned, ...rest];
   }
@@ -214,7 +213,7 @@
   const empty = $derived(rows.filter((r) => (r.state === "done" && r.items.length === 0) || r.state === "error"));
   const moreHref = (r: Row) =>
     (kind === "manga" && hasMihon ? `/browse/manga/${r.id}` : `/browse/${r.id}`) + `?q=${encodeURIComponent(searched)}`;
-  const cover = (r: Row, n: BrowseItem) => (kind === "manga" && hasMihon ? mangaCover(r.id, n.cover) : n.cover);
+  const cover = (r: Row, n: BrowseItem) => (kind === "manga" ? mangaCover(r.id, n.cover) : n.cover);
 </script>
 
 <div class="screen">

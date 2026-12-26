@@ -1,4 +1,4 @@
-// Android: the order covers are fetched in. Chromium asks for pictures several screens ahead, and
+// The order manga covers are fetched in. The webview asks for pictures several screens ahead, and
 // with big covers those took most of the speed away from the ones being looked at. Covers on screen
 // go at once; the rest wait until those are in, nearest first, a few at a time.
 const AHEAD = 6;
