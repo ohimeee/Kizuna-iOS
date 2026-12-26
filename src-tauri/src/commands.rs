@@ -261,15 +261,12 @@ fn manga_source_name(s: &AppState, source_id: &str) -> Option<String> {
 
 fn novel_view(s: &AppState, id: i64) -> anyhow::Result<NovelView> {
     let novel = s.db.novel(id)?;
-    let source = if novel.kind == "manga" {
-        None
-    } else {
-        s.plugins.info_for(&novel.source_id).ok().map(|(_, i)| i)
-    };
-    let source_name = if novel.kind == "manga" {
-        manga_source_name(s, &novel.source_id)
-    } else {
-        source.as_ref().map(|i| i.name.clone())
+    // A plugin's title, also iOS's JS manga sources; a Mihon extension's has only a name here.
+    let source = s.plugins.info_for(&novel.source_id).ok().map(|(_, i)| i);
+    let source_name = match &source {
+        Some(i) => Some(i.name.clone()),
+        None if novel.kind == "manga" => manga_source_name(s, &novel.source_id),
+        None => None,
     };
     Ok(NovelView {
         chapters: s.db.chapters(id)?,

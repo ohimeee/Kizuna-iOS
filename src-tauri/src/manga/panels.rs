@@ -277,9 +277,10 @@ fn lettering(img: &RgbImage, gap: &mut [bool], white: &[bool], w: usize, h: usiz
             return false;
         }
         let (bw, bh) = (m.x1 - m.x0 + 1, m.y1 - m.y0 + 1);
-        if m.colour * 8 > m.area || m.dark * 5 < m.area {
+        if m.colour * 8 > m.area {
             return false;
         }
+        // Small print is often thin and grey, with hardly a dark pixel, so any small mark counts.
         // More white inside than an "O" has: a small bubble.
         let small = bw * 8 <= wide && bh * 8 <= wide && m.light * 20 < m.area * 13;
         let effect = bw * 10 <= wide * 7 && bh * 2 <= wide && m.light * 6 < m.area && m.dark * 10 > m.area * 6 && u64::from(m.area) * 5 < u64::from(bw) * u64::from(bh) * 3;
@@ -430,6 +431,14 @@ mod tests {
         assert_eq!(img.get_pixel(105, 105).0, [200, 30, 30], "the letter keeps its colour");
         assert_eq!(img.get_pixel(200, 120).0, [255; 3], "the bubble");
         assert_eq!(img.get_pixel(300, 118).0, [255; 3], "the drawing");
+    }
+
+    #[test]
+    fn thin_grey_print_turns_light_too() {
+        let mut img = page(300);
+        block(&mut img, 200, 100, 3, 14, [150; 3]);
+        assert!(darken(&mut img));
+        assert!(img.get_pixel(201, 107).0[0] > 90, "{:?}", img.get_pixel(201, 107));
     }
 
     #[test]

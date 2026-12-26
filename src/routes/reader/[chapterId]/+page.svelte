@@ -1,5 +1,6 @@
 <script lang="ts">
   import PullHint from "$lib/reader/PullHint.svelte";
+  import { keepPlace } from "$lib/reader/keepPlace";
   import { allowPageZoom, pageZoomed, resetPageZoom } from "$lib/reader/pageZoom";
   import { pullCommits, pullDistance } from "$lib/reader/chapterPull";
   import { isMobile } from "$lib/platform";
@@ -620,7 +621,7 @@
   style:--reader-font={fontCss}
 >
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="page" bind:this={scroller} onscroll={onScroll} onwheel={onWheel} onclick={onPageClick}>
+  <div class="page" bind:this={scroller} use:keepPlace={"[data-i]"} onscroll={onScroll} onwheel={onWheel} onclick={onPageClick}>
     {#if pull > 0}
       <!-- desktop: the mouse wheel's stand-in for the pull -->
       <div class="pull-hint" style:opacity={Math.min(1, pull / 120)}>

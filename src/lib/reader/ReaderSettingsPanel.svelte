@@ -330,6 +330,8 @@
   .swatch {
     display: grid;
     place-items: center;
+    /* iOS 17: the row stays as low as its text when the height comes from aspect-ratio, so it sat at the top. */
+    align-content: center;
     flex: 1 1 0;
     min-width: 0;
     max-width: 48px;

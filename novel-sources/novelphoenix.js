@@ -27,7 +27,7 @@ Register(JSON.stringify({
   name: "Novel Phoenix",
   lang: "en",
   baseUrl: "https://novelphoenix.com",
-  version: "1.1.0",
+  version: "1.1.1",
   supportsLatest: true,
   iconUrl: "https://www.google.com/s2/favicons?sz=64&domain=novelphoenix.com",
   // Genre slugs scraped from the site's own nav on /genre-all/sort-popular/status-all/all-novel
@@ -125,6 +125,16 @@ Register(JSON.stringify({
 }));
 
 var BASE_URL = "https://novelphoenix.com/";
+
+// Some pages carry a broken link instead of the name, cut off halfway:
+//   Editor:+CKtalon/" class="a1" title="Cuttlefish That Loves DivingEditor: CKtalon"&gt;Cuttlefish That
+// The name is in its title, with the editor stuck to it.
+function cleanAuthor(text) {
+  if (!/["<>]|&[lg]t;/.test(text)) return text;
+  var title = /title="([^"]*)/.exec(text);
+  var name = title ? title[1] : text.split(/["<>]|&[lg]t;/)[0];
+  return name.replace(/\s*Editor:.*$/, "").trim();
+}
 
 function absoluteUrl(url) {
   if (!url) return url;
@@ -291,7 +301,7 @@ globalThis.source = {
     return JSON.stringify({
       title: selectText(html, "h1.novel-title"),
       cover: selectAttr(html, ".fixed-img .cover img", "src") || null,
-      author: selectText(html, ".author a"),
+      author: cleanAuthor(selectText(html, ".author a")),
       description: novelDescription(html),
       genres: selectAllText(html, ".categories ul li a"),
       status: selectText(html, ".header-stats span:last-child strong"),

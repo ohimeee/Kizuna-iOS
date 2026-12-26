@@ -23,6 +23,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, tick, untrack } from "svelte";
   import { isAndroid, isMobile } from "$lib/platform";
+  import { keepPlace } from "$lib/reader/keepPlace";
   import { deleteWhenLeft, keepScreenOn, setOrientation, volumeKeys } from "$lib/reader/device";
   import { TAP_LAYOUTS, tapRects, tapRegion, type TapInvert, type TapLayout, type TapRegion } from "$lib/reader/tapZones";
   import * as haptics from "$lib/haptics";
@@ -1136,7 +1137,7 @@
     </div>
   {/if}
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="stage {fitClass} bg-{s.mangaBackground}" style:--page-filter={pageFilter} class:paged class:touch={isTouch} bind:this={scroller} onscroll={onScroll} onwheel={onWheel} onclick={onPageClick} oncontextmenu={onContextMenu}>
+  <div class="stage {fitClass} bg-{s.mangaBackground}" style:--page-filter={pageFilter} class:paged class:touch={isTouch} bind:this={scroller} use:keepPlace={"[data-p]"} onscroll={onScroll} onwheel={onWheel} onclick={onPageClick} oncontextmenu={onContextMenu}>
     {#if loading}
       {#if !native}<div class="center"><div class="spinner"></div></div>{/if}
     {:else if error}
