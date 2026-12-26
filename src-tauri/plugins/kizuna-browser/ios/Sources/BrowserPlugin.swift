@@ -6,6 +6,7 @@
 // The page uses the default website data store, so a pass earned here also covers the main UI
 // (covers from that site load there too), as on desktop.
 
+import Photos
 import SwiftRs
 import Tauri
 import UIKit
@@ -35,6 +36,18 @@ class PathArgs: Decodable {
 class ShareArgs: Decodable {
   let url: String
   let title: String?
+}
+
+class FileArgs: Decodable {
+  let path: String
+}
+
+/// An in-app web page (see `openPage`). Colours are the app's: background, text, fainter text,
+/// accent, as CSS hex.
+class WebPageArgs: Decodable {
+  let url: String
+  let dark: Bool
+  let colours: [String]
 }
 
 class AppearanceArgs: Decodable {
@@ -79,7 +92,155 @@ class SheetController: UIViewController, UIAdaptivePresentationControllerDelegat
   }
 }
 
+extension UIColor {
+  /// "#rrggbb" (what the app's theme uses); nil for anything else.
+  convenience init?(cssHex: String) {
+    let hex = cssHex.trimmingCharacters(in: .whitespaces).dropFirst()
+    guard cssHex.trimmingCharacters(in: .whitespaces).hasPrefix("#"), hex.count == 6,
+      let n = UInt32(hex, radix: 16)
+    else { return nil }
+    self.init(
+      red: CGFloat((n >> 16) & 0xff) / 255, green: CGFloat((n >> 8) & 0xff) / 255,
+      blue: CGFloat(n & 0xff) / 255, alpha: 1)
+  }
+}
+
+/// Reports once whether the user saved the file or backed out of the "Save to..." picker.
+class SavePickerDelegate: NSObject, UIDocumentPickerDelegate {
+  private var done: ((Bool) -> Void)?
+  init(_ done: @escaping (Bool) -> Void) { self.done = done }
+
+  private func finish(_ saved: Bool) {
+    done?(saved)
+    done = nil
+  }
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    finish(!urls.isEmpty)
+  }
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { finish(false) }
+}
+
+/// A title's or chapter's page on its site, inside the app: Close, the site's name, Back, Forward,
+/// Reload and Open in Safari. It shares cookies with the page that fetches Cloudflare sites, so a
+/// login or a check the user completes here counts there too.
+class WebPageController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+  private let start: URL
+  private let web: WKWebView
+  private let progress = UIProgressView(progressViewStyle: .bar)
+  private var watching: [NSKeyValueObservation] = []
+  private var back: UIBarButtonItem!
+  private var forward: UIBarButtonItem!
+
+  init(url: URL, background: UIColor?, accent: UIColor?) {
+    start = url
+    let config = WKWebViewConfiguration()
+    config.websiteDataStore = .default()
+    web = WKWebView(frame: .zero, configuration: config)
+    super.init(nibName: nil, bundle: nil)
+    view.backgroundColor = background ?? .systemBackground
+    progress.progressTintColor = accent
+  }
+  required init?(coder: NSCoder) { fatalError("not used") }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    web.navigationDelegate = self
+    web.uiDelegate = self
+    web.allowsBackForwardNavigationGestures = true
+    for v in [web, progress] as [UIView] {
+      v.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(v)
+    }
+    let safe = view.safeAreaLayoutGuide
+    NSLayoutConstraint.activate([
+      web.topAnchor.constraint(equalTo: safe.topAnchor),
+      web.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
+      web.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+      web.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+      progress.topAnchor.constraint(equalTo: safe.topAnchor),
+      progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+    ])
+
+    navigationItem.leftBarButtonItem = UIBarButtonItem(
+      barButtonSystemItem: .close, target: self, action: #selector(closeTapped))
+    back = button("chevron.backward", "Back", #selector(backTapped))
+    forward = button("chevron.forward", "Forward", #selector(forwardTapped))
+    let reload = button("arrow.clockwise", "Reload", #selector(reloadTapped))
+    let safari = button("safari", "Open in Safari", #selector(safariTapped))
+    let gap = { UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil) }
+    toolbarItems = [back, gap(), forward, gap(), reload, gap(), safari]
+
+    watching = [
+      web.observe(\.estimatedProgress) { [weak self] w, _ in
+        self?.progress.progress = Float(w.estimatedProgress)
+      },
+      web.observe(\.isLoading) { [weak self] w, _ in self?.progress.isHidden = !w.isLoading },
+      web.observe(\.canGoBack) { [weak self] _, _ in self?.refresh() },
+      web.observe(\.canGoForward) { [weak self] _, _ in self?.refresh() },
+      web.observe(\.url) { [weak self] _, _ in self?.refresh() },
+    ]
+    refresh()
+    web.load(URLRequest(url: start))
+  }
+
+  private func button(_ symbol: String, _ label: String, _ action: Selector) -> UIBarButtonItem {
+    let b = UIBarButtonItem(image: UIImage(systemName: symbol), style: .plain, target: self, action: action)
+    b.accessibilityLabel = label
+    return b
+  }
+
+  private func refresh() {
+    back.isEnabled = web.canGoBack
+    forward.isEnabled = web.canGoForward
+    let host = (web.url ?? start).host ?? ""
+    title = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+  }
+
+  @objc private func closeTapped() { dismiss(animated: true) }
+  @objc private func backTapped() { web.goBack() }
+  @objc private func forwardTapped() { web.goForward() }
+  @objc private func reloadTapped() {
+    // After a failed first load there's nothing to reload.
+    if web.url == nil { web.load(URLRequest(url: start)) } else { web.reload() }
+  }
+  @objc private func safariTapped() { UIApplication.shared.open(web.url ?? start) }
+
+  // Web pages only: ads on these sites like to open other apps.
+  func webView(
+    _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    let scheme = action.request.url?.scheme?.lowercased() ?? ""
+    decisionHandler(["http", "https", "about", "blob", "data"].contains(scheme) ? .allow : .cancel)
+  }
+
+  // A link that wants a new window opens here instead.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for action: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if action.targetFrame == nil, action.navigationType == .linkActivated { webView.load(action.request) }
+    return nil
+  }
+
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+    // Cancelled: a link was tapped while another page was loading, or an app link was refused.
+    let code = (error as NSError).code
+    if code == NSURLErrorCancelled || code == 102 { return }
+    let alert = UIAlertController(
+      title: "Couldn't open the page", message: error.localizedDescription, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "OK", style: .default))
+    if presentedViewController == nil { present(alert, animated: true) }
+  }
+
+  // iOS stopped the page to free memory: load it again.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reloadTapped() }
+}
+
 class BrowserPlugin: Plugin {
+  /// Kept while the "Save to..." picker is open (it only holds its delegate weakly).
+  private var savePicker: SavePickerDelegate?
   private var page: WKWebView?
   private var sheet: UINavigationController?
   private var closedByUser = false
@@ -245,21 +406,135 @@ class BrowserPlugin: Plugin {
   @objc public func share(_ invoke: Invoke) throws {
     let args = try invoke.parseArgs(ShareArgs.self)
     DispatchQueue.main.async { [self] in
-      guard let url = URL(string: args.url), var top = keyWindow()?.rootViewController else {
+      guard let url = URL(string: args.url) else {
         invoke.reject("Nothing to share")
         return
       }
-      while let presented = top.presentedViewController { top = presented }
       var items: [Any] = [url]
       if let title = args.title, !title.isEmpty { items.insert(title, at: 0) }
-      let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
-      // iPad shows it as a popover, which needs an anchor (or UIKit throws).
-      if let pop = sheet.popoverPresentationController {
-        pop.sourceView = top.view
-        pop.sourceRect = CGRect(x: top.view.bounds.maxX - 40, y: top.view.safeAreaInsets.top + 24, width: 1, height: 1)
-        pop.permittedArrowDirections = [.up]
+      presentShare(items, invoke)
+    }
+  }
+
+  /// The share sheet for a file in the app's cache (a manga page, the log).
+  @objc public func shareFile(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(FileArgs.self)
+    DispatchQueue.main.async { [self] in
+      guard FileManager.default.fileExists(atPath: args.path) else {
+        invoke.reject("Nothing to share")
+        return
       }
-      top.present(sheet, animated: true)
+      presentShare([URL(fileURLWithPath: args.path)], invoke)
+    }
+  }
+
+  private func presentShare(_ items: [Any], _ invoke: Invoke) {
+    guard let top = topController() else {
+      invoke.reject("Nothing to share")
+      return
+    }
+    let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    // iPad shows it as a popover, which needs an anchor (or UIKit throws).
+    if let pop = sheet.popoverPresentationController {
+      pop.sourceView = top.view
+      pop.sourceRect = CGRect(x: top.view.bounds.maxX - 40, y: top.view.safeAreaInsets.top + 24, width: 1, height: 1)
+      pop.permittedArrowDirections = [.up]
+    }
+    top.present(sheet, animated: true)
+    invoke.resolve()
+  }
+
+  /// Files' "Save to..." picker for a file in the app's cache (backups, the library list).
+  /// Answers once the user has saved it (saved: true) or backed out.
+  @objc public func saveFile(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(FileArgs.self)
+    DispatchQueue.main.async { [self] in
+      guard let top = topController() else {
+        invoke.reject("Nowhere to show the save dialog")
+        return
+      }
+      let delegate = SavePickerDelegate { [weak self] saved in
+        self?.savePicker = nil
+        invoke.resolve(["saved": saved])
+      }
+      savePicker = delegate
+      let picker = UIDocumentPickerViewController(
+        forExporting: [URL(fileURLWithPath: args.path)], asCopy: true)
+      picker.delegate = delegate
+      top.present(picker, animated: true)
+    }
+  }
+
+  /// Adds a picture to Photos. iOS asks once for permission to add (never to read) pictures.
+  @objc public func savePicture(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(FileArgs.self)
+    PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+      guard status == .authorized || status == .limited else {
+        invoke.reject("Allow Kizuna to add photos in Settings > Privacy & Security > Photos")
+        return
+      }
+      // Photos doesn't take every format manga sites use (WebP), so those go in as a decoded picture.
+      let file = URL(fileURLWithPath: args.path)
+      let native = ["jpg", "jpeg", "png", "gif", "heic"].contains(file.pathExtension.lowercased())
+      let image = native ? nil : UIImage(contentsOfFile: args.path)
+      if !native && image == nil {
+        invoke.reject("Photos can't store this picture")
+        return
+      }
+      PHPhotoLibrary.shared().performChanges({
+        if let image = image {
+          _ = PHAssetChangeRequest.creationRequestForAsset(from: image)
+        } else {
+          _ = PHAssetChangeRequest.creationRequestForAssetFromImage(atFileURL: file)
+        }
+      }) { ok, error in
+        if ok {
+          invoke.resolve(["saved": true])
+        } else {
+          invoke.reject(error?.localizedDescription ?? "Photos didn't take the picture")
+        }
+      }
+    }
+  }
+
+  /// A title's or chapter's page on its site, inside the app (`WebPageController`).
+  @objc public func openPage(_ invoke: Invoke) throws {
+    let args = try invoke.parseArgs(WebPageArgs.self)
+    DispatchQueue.main.async { [self] in
+      guard let url = URL(string: args.url), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+        invoke.reject("This doesn't have a web page")
+        return
+      }
+      guard let top = topController() else {
+        invoke.reject("Nowhere to show the page")
+        return
+      }
+      let colours = args.colours.map { UIColor(cssHex: $0) }
+      let background = colours.first ?? nil
+      let ink = colours.count > 1 ? colours[1] : nil
+      let accent = colours.count > 3 ? colours[3] : nil
+      let nav = UINavigationController(
+        rootViewController: WebPageController(url: url, background: background, accent: accent))
+      nav.modalPresentationStyle = .fullScreen
+      nav.overrideUserInterfaceStyle = args.dark ? .dark : .light
+      nav.isToolbarHidden = false
+      nav.view.tintColor = ink
+      let bar = UINavigationBarAppearance()
+      bar.configureWithOpaqueBackground()
+      let tools = UIToolbarAppearance()
+      tools.configureWithOpaqueBackground()
+      if let background = background {
+        bar.backgroundColor = background
+        tools.backgroundColor = background
+      }
+      if let ink = ink { bar.titleTextAttributes = [.foregroundColor: ink] }
+      nav.navigationBar.standardAppearance = bar
+      nav.navigationBar.scrollEdgeAppearance = bar
+      nav.navigationBar.compactAppearance = bar
+      nav.toolbar.standardAppearance = tools
+      nav.toolbar.compactAppearance = tools
+      if #available(iOS 15.0, *) { nav.toolbar.scrollEdgeAppearance = tools }
+      top.present(nav, animated: true)
       invoke.resolve()
     }
   }

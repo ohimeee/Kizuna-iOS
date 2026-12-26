@@ -41,6 +41,8 @@ struct MangaAttempt {
     cover_bytes: u64,
     /// Pages saved by downloading the first chapter through the download queue's code.
     downloaded_pages: usize,
+    /// A backup of the library made here, read back: its titles.
+    backup_titles: usize,
     error: Option<String>,
 }
 
@@ -171,6 +173,12 @@ fn try_manga(state: &AppState, out: &std::path::Path, m: &mut MangaAttempt) -> R
     crate::downloads::fetch_and_save(state, &item, &|_, _| {}).context("download")?;
     m.downloaded_pages = state.downloads.pages(&state.db, ch.id).map(|p| p.len()).unwrap_or(0);
     anyhow::ensure!(m.downloaded_pages == m.pages, "downloaded {} of {} pages", m.downloaded_pages, m.pages);
+    // A source that lists nothing must leave the chapters alone.
+    anyhow::ensure!(state.db.sync_chapters(id, &[]).is_err(), "an empty chapter list was accepted");
+    anyhow::ensure!(!state.db.chapters(id)?.is_empty(), "an empty chapter list deleted the chapters");
+    let (bytes, _) = crate::commands::backup_bytes(state).context("backup")?;
+    m.backup_titles = crate::backup::parse(&bytes).context("reading the backup back")?.manga.len();
+    anyhow::ensure!(m.backup_titles > 0, "the backup has no titles");
     m.ok = true;
     Ok(())
 }

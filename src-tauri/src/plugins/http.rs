@@ -51,10 +51,6 @@ impl HttpClient {
 
     pub fn get(&self, url: &str, headers_json: &str) -> Result<String> {
         let headers = parse_headers(headers_json)?;
-        // iOS: as before, until it's ported there.
-        if cfg!(target_os = "ios") {
-            return self.send("GET", url, None, headers);
-        }
         share(format!("{url}\n{headers_json}"), || self.send("GET", url, None, headers))
     }
 

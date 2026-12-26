@@ -403,13 +403,10 @@ impl Downloads {
             }
             keep
         });
-        // Not on iOS, whose queue screen only cancels waiting chapters.
-        if cfg!(not(target_os = "ios")) {
-            let Inner { active, cancelled, .. } = &mut *inner;
-            for a in active.iter().filter(|a| chapter_ids.contains(&a.chapter_id)) {
-                if cancelled.insert(a.chapter_id) {
-                    let _ = app.emit("download-progress", Progress::Removed { chapter_id: a.chapter_id });
-                }
+        let Inner { active, cancelled, .. } = &mut *inner;
+        for a in active.iter().filter(|a| chapter_ids.contains(&a.chapter_id)) {
+            if cancelled.insert(a.chapter_id) {
+                let _ = app.emit("download-progress", Progress::Removed { chapter_id: a.chapter_id });
             }
         }
     }
@@ -665,9 +662,9 @@ fn file_head(path: &Path) -> std::io::Result<Vec<u8>> {
     Ok(head)
 }
 
-/// A 1..=MAX_PARALLEL setting (default 1; Android the maximum, like settings.svelte.ts).
+/// A 1..=MAX_PARALLEL setting (default 1; Android the maximum, iOS 3, like settings.svelte.ts).
 fn parallel_setting(state: &AppState, key: &str) -> usize {
-    let default = if cfg!(target_os = "android") { MAX_PARALLEL as u64 } else { 1 };
+    let default = if cfg!(target_os = "android") { MAX_PARALLEL as u64 } else if cfg!(target_os = "ios") { 3 } else { 1 };
     let n = state.db.settings().ok().and_then(|s| s.get(key).and_then(|v| v.as_u64())).unwrap_or(default) as usize;
     n.clamp(1, MAX_PARALLEL)
 }

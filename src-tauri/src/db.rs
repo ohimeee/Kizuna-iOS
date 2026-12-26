@@ -387,14 +387,12 @@ impl Db {
 
     /// Memory for SQLite's page cache, in KiB (its default is 2000). A big import with the default
     /// keeps writing pages out and reading them back.
-    #[cfg_attr(target_os = "ios", allow(dead_code))]
     pub fn set_cache_kib(&self, kib: u32) -> Result<()> {
         Ok(self.conn().pragma_update(None, "cache_size", -i64::from(kib))?)
     }
 
     /// Files titles of these sources under novels: a restore that didn't know a newer novel plugin
     /// took them for manga. Returns how many changed.
-    #[cfg_attr(target_os = "ios", allow(dead_code))]
     pub fn mark_novel_sources<'a>(&self, ids: impl Iterator<Item = &'a str>) -> Result<usize> {
         self.transaction(|tx| {
             let mut stmt = tx.prepare("UPDATE novels SET kind = 'novel' WHERE source_id = ?1 AND kind = 'manga'")?;

@@ -1,6 +1,5 @@
-#![cfg_attr(target_os = "ios", allow(dead_code))]
 //! Saved manga page lists: reopening a chapter within a week doesn't ask the source again. Used by
-//! Android's native reader and the desktop reader; a list whose pages won't load is asked for again.
+//! Android's native reader and the web reader (desktop, iOS); a list whose pages won't load is asked for again.
 
 use std::path::{Path, PathBuf};
 
@@ -33,9 +32,9 @@ pub fn save(file: &Path, key: &str, pages: &[MangaPageRef]) -> Result<()> {
     Ok(std::fs::rename(&tmp, file)?)
 }
 
-/// Desktop: a chapter's pages, from the saved list unless `fresh` (the reader asks again when a
+/// The web reader: a chapter's pages, from the saved list unless `fresh` (the reader asks again when a
 /// saved list's pages won't load: image links can expire).
-#[cfg(desktop)]
+#[cfg(not(target_os = "android"))]
 pub fn list(s: &AppState, id: i64, fresh: bool) -> Result<Vec<MangaPageRef>> {
     let chapter = s.db.chapter(id)?;
     let source = s.db.novel(chapter.novel_id)?.source_id;

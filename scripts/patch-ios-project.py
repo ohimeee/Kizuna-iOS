@@ -2,12 +2,15 @@
 
 - Launch screen: Kizuna's splash pink (#EF98A6, as in src/app.html) instead of white, so there
   is no white flash before the web view's splash appears.
+- Photos: the text iOS shows when a manga page is first saved. Without it iOS ends the app the
+  moment Save (or the share sheet's Save Image) is used.
 - App icon: Kizuna's icons from src-tauri/icons/ios (init fills the set with Tauri's logo).
 
 Usage: python3 scripts/patch-ios-project.py [src-tauri/gen/apple]
 """
 
 import pathlib
+import plistlib
 import shutil
 import sys
 
@@ -40,3 +43,11 @@ for png in sorted(icons.glob("*.png")):
     shutil.copyfile(png, target)
     copied += 1
 print(f"app icon: {copied} Kizuna icons")
+
+plists = sorted(root.glob("*_iOS/Info.plist"))
+if len(plists) != 1:
+    sys.exit(f"Info.plist: expected one *_iOS/Info.plist in {root}, found {len(plists)}; the template changed")
+info = plistlib.loads(plists[0].read_bytes())
+info["NSPhotoLibraryAddUsageDescription"] = "Kizuna saves manga pages to Photos when you tap Save."
+plists[0].write_bytes(plistlib.dumps(info, sort_keys=False))
+print(f"Info.plist: photo permission text in {plists[0].parent.name}")

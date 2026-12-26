@@ -15,10 +15,9 @@ pub use engine::Call;
 pub const DEFAULT_INDEX_URL: &str =
     "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/index.json";
 
-/// The catalog's novel plugins (id, lang) when this version was built, so an Android restore can
+/// The catalog's novel plugins (id, lang) when this version was built, so a restore can
 /// tell novels from manga without waiting for the download. Newer plugins are sorted out when the
 /// catalog arrives (`Db::mark_novel_sources`).
-#[cfg_attr(target_os = "ios", allow(dead_code))]
 pub const KNOWN_NOVEL_PLUGINS: &[(&str, &str)] = &[
     ("royalroad", "en"),
     ("webnovel", "en"),

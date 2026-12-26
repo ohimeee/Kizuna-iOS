@@ -1,12 +1,12 @@
 //! Error text for people. Errors carry whatever helps fix a bug (the plugin function that failed,
-//! its script and line, Java class names); Android shows `user_text` instead and keeps the full
+//! its script and line, Java class names); phones show `user_text` instead and keeps the full
 //! error in the app log.
 
-/// The text the app shows for `e`. Android: readable, with the full error in the log when
+/// The text the app shows for `e`. Phones: readable, with the full error in the log when
 /// something was left out. Elsewhere: the full error.
 pub fn user_text(e: &anyhow::Error) -> String {
     let raw = format!("{e:#}");
-    if !cfg!(target_os = "android") {
+    if !cfg!(mobile) {
         return raw;
     }
     let text = readable(&raw);

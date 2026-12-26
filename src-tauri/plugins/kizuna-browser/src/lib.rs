@@ -248,19 +248,20 @@ impl<R: Runtime> Browser<R> {
         self.call::<serde_json::Value>("share", ShareArgs { url, title }).map(|_| ())
     }
 
-    /// Android: the system "Save to…" picker; copies the file at `path` to the document the user
-    /// creates. Ok(false) when they back out. Blocks until the picker closes, so call it off the
+    /// The system "Save to…" picker (Files on iOS); copies the file at `path` where the user
+    /// picks (iOS keeps the file's own name). Ok(false) when they back out. Blocks until the picker closes, so call it off the
     /// main thread.
     pub fn save_file(&self, path: &str, name: &str, mime: &str) -> Result<bool, String> {
         self.call::<SaveFileResult>("saveFile", SaveFileArgs { path, name, mime }).map(|r| r.saved)
     }
 
-    /// Android: the share sheet for the file at `path` (in the app's cache).
+    /// The share sheet for the file at `path` (in the app's cache).
     pub fn share_file(&self, path: &str, mime: &str, title: Option<&str>) -> Result<(), String> {
         self.call::<serde_json::Value>("shareFile", ShareFileArgs { path, mime, title }).map(|_| ())
     }
 
-    /// Android 10+: saves the picture at `path` to Pictures/Kizuna. Ok(false) on older Android.
+    /// Saves the picture at `path` to Pictures/Kizuna (Android 10+; Ok(false) on older) or to
+    /// Photos (iOS, which asks once for permission to add pictures).
     pub fn save_picture(&self, path: &str, name: &str, mime: &str) -> Result<bool, String> {
         self.call::<SaveFileResult>("savePicture", SaveFileArgs { path, name, mime }).map(|r| r.saved)
     }

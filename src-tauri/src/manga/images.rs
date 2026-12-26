@@ -140,7 +140,7 @@ pub fn warm_cover(host: &ExtHost, plugins: &crate::plugins::PluginStore, cache_d
 /// 0.1 MB instead of the several a full one can take, for a tile that shows 360 px.
 fn small_cover(url: &str) -> String {
     let full = url.starts_with("https://uploads.mangadex.org/covers/") && !url.ends_with(".256.jpg") && !url.ends_with(".512.jpg");
-    if cfg!(not(target_os = "ios")) && full { format!("{url}.512.jpg") } else { url.to_string() }
+    if full { format!("{url}.512.jpg") } else { url.to_string() }
 }
 
 /// A cover that can be served without downloading or shrinking anything.

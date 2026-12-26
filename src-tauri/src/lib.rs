@@ -75,8 +75,18 @@ pub fn breadcrumb(msg: &str) {
             }
         }
     }
-    #[cfg(not(target_os = "ios"))]
     applog::write(applog::Level::Info, "startup", msg);
+}
+
+/// Whether the web page died twice already in the last minute (see `run`).
+#[cfg(any(target_os = "ios", test))]
+fn page_death_repeats() -> bool {
+    use std::time::{Duration, Instant};
+    static DEATHS: std::sync::Mutex<Vec<Instant>> = std::sync::Mutex::new(Vec::new());
+    let mut deaths = DEATHS.lock().unwrap_or_else(|e| e.into_inner());
+    deaths.retain(|t| t.elapsed() < Duration::from_secs(60));
+    deaths.push(Instant::now());
+    deaths.len() > 2
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -103,6 +113,25 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_kizuna_browser::init());
     #[cfg(target_os = "android")]
     let builder = builder.plugin(tauri_plugin_kizuna_mihon::init());
+    // iOS stops the web view's process when memory runs low (long webtoons, or a while in the
+    // background), which left a blank page. Load the same page again: the readers go back to the
+    // saved position. A page that keeps running out goes to the library instead of trying forever.
+    #[cfg(target_os = "ios")]
+    let builder = builder.on_web_content_process_terminate(|webview| {
+        if webview.label() != "main" {
+            return;
+        }
+        let again = page_death_repeats();
+        log_warn!("webview", "iOS stopped the page's process; loading {}", if again { "the library" } else { "it again" });
+        let home = webview.url().ok().and_then(|u| u.join("/library").ok());
+        let loaded = match home {
+            Some(home) if again => webview.navigate(home),
+            _ => webview.reload(),
+        };
+        if let Err(e) = loaded {
+            log_warn!("webview", "loading the page again: {e}");
+        }
+    });
     // Managed before the window exists, so the page can't ask before it's there.
     #[cfg(target_os = "android")]
     let builder = match early::take() {
@@ -330,4 +359,14 @@ pub fn run() {
             tauri::RunEvent::Exit => app.state::<Arc<AppState>>().manga.stop(),
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_page_that_keeps_dying_stops_reloading() {
+        assert!(!super::page_death_repeats());
+        assert!(!super::page_death_repeats());
+        assert!(super::page_death_repeats());
+    }
 }

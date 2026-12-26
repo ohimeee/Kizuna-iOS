@@ -29,10 +29,6 @@ thread_local! {
 }
 
 fn with_doc<T>(html: &str, f: impl FnOnce(&Html) -> Result<T>) -> Result<T> {
-    // iOS: as before, until it's ported there.
-    if cfg!(target_os = "ios") {
-        return f(&Html::parse_document(html));
-    }
     LAST.with_borrow_mut(|last| {
         if !last.as_ref().is_some_and(|(page, _)| page == html) {
             *last = Some((html.to_string(), Html::parse_document(html)));

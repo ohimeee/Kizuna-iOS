@@ -191,6 +191,7 @@ pub enum BrowseQuery {
 
 #[tauri::command]
 pub async fn source_browse(state: Shared<'_>, source_id: String, query: BrowseQuery, page: i32) -> CmdResult<BrowsePage> {
+    let shared = Arc::clone(state.inner());
     blocking(&state, move |s| {
         let t = std::time::Instant::now();
         // A JS manga plugin lists manga: saved as such so they open in the manga reader.
@@ -205,6 +206,9 @@ pub async fn source_browse(state: Shared<'_>, source_id: String, query: BrowseQu
             }
         };
         let fetched_ms = t.elapsed().as_millis();
+        if page == 1 && kind == "manga" {
+            warm_first_covers(&shared, &source_id, result.novels.iter().filter_map(|n| n.cover.clone()));
+        }
         let listed: Vec<db::ListedItem> = result
             .novels
             .iter()
@@ -763,7 +767,7 @@ pub fn update_library(
         }
         // Long lists come in pages: get only the end when the source can. Refreshing the title itself
         // still reads the whole list. (iOS keeps reading it all until this is ported there.)
-        let known = if cfg!(not(target_os = "ios")) { s.db.chapter_count(n.id)? } else { 0 };
+        let known = s.db.chapter_count(n.id)?;
         if known > 0
             && let Some(tail) = plugins::chapters_from(&path, &n.url, known)?
         {
@@ -1032,7 +1036,7 @@ pub async fn cover_load(state: Shared<'_>, source_id: String, url: String) -> Cm
     blocking(&state, move |s| manga::images::warm_cover(&s.manga, &s.plugins, &s.image_cache, &source_id, &url)).await
 }
 
-/// Android: starts on the covers the first screen shows while the page is still drawing the list.
+/// Starts on the covers the first screen shows while the page is still drawing the list.
 fn warm_first_covers(state: &Arc<AppState>, source_id: &str, covers: impl Iterator<Item = String>) {
     for url in covers.take(15) {
         let (s, source) = (Arc::clone(state), source_id.to_string());
@@ -1166,7 +1170,7 @@ pub fn log_append(level: String, text: String) {
     crate::applog::write(crate::applog::Level::parse(&level), "ui", &text);
 }
 
-/// The log's last 400 KB (Desktop and iOS: Copy logs).
+/// The log's last 400 KB (Desktop: Copy logs).
 #[tauri::command]
 pub fn log_read() -> String {
     crate::applog::read(400 * 1024)
@@ -1182,7 +1186,7 @@ pub fn log_clear() {
     crate::applog::clear();
 }
 
-/// Android: the log as a text file through the share sheet, with `header` (app and OS version)
+/// Phones: the log as a text file through the share sheet, with `header` (app and OS version)
 /// on top, so the user picks where it goes.
 #[tauri::command]
 pub async fn log_share(app: tauri::AppHandle, state: Shared<'_>, header: String) -> CmdResult<()> {
@@ -1203,7 +1207,7 @@ pub async fn log_share(app: tauri::AppHandle, state: Shared<'_>, header: String)
         Ok(path)
     })
     .await?;
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         use tauri::Manager;
         let b = app
@@ -1211,10 +1215,10 @@ pub async fn log_share(app: tauri::AppHandle, state: Shared<'_>, header: String)
             .ok_or_else(|| "sharing isn't available".to_string())?;
         b.share_file(&path.to_string_lossy(), "text/plain", None)
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         let _ = (app, path);
-        Err("Sharing logs works on Android".to_string())
+        Err("Sharing logs works on phones".to_string())
     }
 }
 
@@ -1529,18 +1533,18 @@ pub async fn novel_cover_reset(state: Shared<'_>, id: i64) -> CmdResult<()> {
 }
 
 /// Manga reader long-press → Save: Android puts the page in Pictures/Kizuna (older Android: the
-/// "Save to…" picker); desktop writes it to Pictures\Kizuna. Returns where it went, or "" if the
+/// "Save to…" picker); iOS adds it to Photos; desktop writes it to Pictures\Kizuna. Returns where it went, or "" if the
 /// user backed out of the picker.
 #[tauri::command]
 pub async fn manga_page_save(app: tauri::AppHandle, state: Shared<'_>, uri: String, stem: String) -> CmdResult<String> {
     let (path, mime, name) = blocking(&state, move |s| page_to_cache(s, &uri, &stem)).await?;
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         return tauri::async_runtime::spawn_blocking(move || save_picture(&app, &path, &name, mime))
             .await
             .map_err(|e| e.to_string())?;
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         use tauri::Manager;
         let _ = mime;
@@ -1552,9 +1556,9 @@ pub async fn manga_page_save(app: tauri::AppHandle, state: Shared<'_>, uri: Stri
     }
 }
 
-/// Puts a picture in Pictures/Kizuna (older Android: wherever the user picks). Returns where it
+/// Puts a picture in Pictures/Kizuna or Photos (older Android: wherever the user picks). Returns where it
 /// went, or "" if the user backed out of the picker. Blocks.
-#[cfg(target_os = "android")]
+#[cfg(mobile)]
 pub fn save_picture(app: &tauri::AppHandle, path: &std::path::Path, name: &str, mime: &str) -> CmdResult<String> {
     use tauri::Manager;
     let b = app
@@ -1562,7 +1566,7 @@ pub fn save_picture(app: &tauri::AppHandle, path: &std::path::Path, name: &str, 
         .ok_or_else(|| "saving isn't available".to_string())?;
     let p = path.to_string_lossy();
     if b.save_picture(&p, name, mime)? {
-        return Ok("Pictures/Kizuna".into());
+        return Ok(if cfg!(target_os = "ios") { "Photos" } else { "Pictures/Kizuna" }.into());
     }
     Ok(if b.save_file(&p, name, mime)? { name.to_string() } else { String::new() })
 }
@@ -1571,7 +1575,7 @@ pub fn save_picture(app: &tauri::AppHandle, path: &std::path::Path, name: &str, 
 #[tauri::command]
 pub async fn manga_page_share(app: tauri::AppHandle, state: Shared<'_>, uri: String, stem: String) -> CmdResult<()> {
     let (path, mime, _) = blocking(&state, move |s| page_to_cache(s, &uri, &stem)).await?;
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         use tauri::Manager;
         let b = app
@@ -1579,7 +1583,7 @@ pub async fn manga_page_share(app: tauri::AppHandle, state: Shared<'_>, uri: Str
             .ok_or_else(|| "sharing isn't available".to_string())?;
         b.share_file(&path.to_string_lossy(), mime, None)
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         let _ = (app, path, mime);
         Err("Sharing pages works on phones".into())
@@ -1633,10 +1637,10 @@ pub async fn web_page_address(state: Shared<'_>, id: i64, chapter: bool) -> CmdR
     blocking(&state, move |s| extension_page(s, id, chapter)).await
 }
 
-/// Android: a title's or chapter's page on its site, inside the app (`src/lib/webPage.ts`).
+/// Phones: a title's or chapter's page on its site, inside the app (`src/lib/webPage.ts`).
 #[tauri::command]
 pub async fn web_page_open(app: tauri::AppHandle, page: serde_json::Value) -> CmdResult<()> {
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         use tauri::Manager;
         let b = app
@@ -1644,7 +1648,7 @@ pub async fn web_page_open(app: tauri::AppHandle, page: serde_json::Value) -> Cm
             .ok_or_else(|| "web pages aren't available".to_string())?;
         b.open_page(page)
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         let _ = (app, page);
         Err("web pages open in the browser here".to_string())
@@ -1854,7 +1858,7 @@ pub async fn manga_browse(
         let t = std::time::Instant::now();
         let res = manga::browse(&s.manga, &source_id, &kind, page, query.as_deref().unwrap_or(""))?;
         let fetched_ms = t.elapsed().as_millis();
-        if cfg!(not(target_os = "ios")) && page == 1 && source_id != LOCAL_SOURCE_ID {
+        if page == 1 && source_id != LOCAL_SOURCE_ID {
             warm_first_covers(&shared, &source_id, res.mangas.iter().filter_map(|m| m.thumbnail_url.clone()));
         }
         let listed: Vec<db::ListedItem> = res
@@ -2055,10 +2059,10 @@ pub struct MangaPageRef {
 
 #[tauri::command]
 pub async fn manga_pages(state: Shared<'_>, chapter_id: i64, fresh: Option<bool>) -> CmdResult<Vec<MangaPageRef>> {
-    // Desktop keeps the list for a week (manga/page_lists.rs); Android's native reader does its own.
-    #[cfg(desktop)]
+    // The web reader's lists are kept for a week (manga/page_lists.rs); Android's native reader does its own.
+    #[cfg(not(target_os = "android"))]
     return blocking(&state, move |s| crate::manga::page_lists::list(s, chapter_id, fresh == Some(true))).await;
-    #[cfg(mobile)]
+    #[cfg(target_os = "android")]
     {
         let _ = fresh;
         blocking(&state, move |s| manga_page_list(s, chapter_id)).await
@@ -2191,43 +2195,30 @@ pub async fn backup_import(app: tauri::AppHandle, state: Shared<'_>, request: ta
     let res = blocking_widget(&state, move |s| {
         let t = std::time::Instant::now();
         // The novel source catalog (see `source_kinds`) downloads while the file is parsed; it's
-        // only waited for when the backup uses a source that isn't installed here. Android doesn't
-        // wait for it at all: see `catalog_after_restore`. Desktop does the same (2026-12-20), so a
-        // restore works offline.
-        #[cfg(target_os = "ios")]
-        let index = std::thread::spawn(|| plugins::fetch_index(plugins::DEFAULT_INDEX_URL));
+        // never waited for (see `catalog_after_restore`), so a restore works offline.
         let backup = crate::backup::parse(&bytes)?;
         let parsed_ms = t.elapsed().as_millis();
-        #[cfg(target_os = "ios")]
-        let kinds = source_kinds_with(s, &backup, move || {
-            index.join().unwrap_or_else(|_| Err(anyhow::anyhow!("loading the novel source list failed")))
-        })?;
-        #[cfg(not(target_os = "ios"))]
         let kinds = {
             let mut kinds = source_kinds_with(s, &backup, || Ok(Vec::new()))?;
             kinds.novel.extend(plugins::KNOWN_NOVEL_PLUGINS.iter().map(|(id, lang)| plugins::generate_id(id, lang).to_string()));
             kinds
         };
         let kinds_ms = t.elapsed().as_millis();
-        // Android and desktop show the progress (backupImport.svelte.ts), a few times a second at most.
+        // The app shows the progress (backupImport.svelte.ts), a few times a second at most.
         let mut last: Option<std::time::Instant> = None;
         let report = |done: usize, total: usize| {
             use tauri::Emitter;
-            if cfg!(not(target_os = "ios")) && (done == total || last.is_none_or(|t| t.elapsed().as_millis() >= 80)) {
+            if done == total || last.is_none_or(|t| t.elapsed().as_millis() >= 80) {
                 last = Some(std::time::Instant::now());
                 let _ = app.emit("backup-import-progress", serde_json::json!({ "done": done, "total": total }));
             }
         };
-        #[cfg(not(target_os = "ios"))]
         s.db.set_cache_kib(64 * 1024)?;
         let imported = crate::backup::import_with(&s.db, &backup, &kinds, report);
-        #[cfg(not(target_os = "ios"))]
         s.db.set_cache_kib(2000)?;
-        #[cfg_attr(target_os = "ios", allow(unused_mut))]
         let (mut summary, repos) = imported?;
-        // Android and desktop keep a "Sources to install" list in Browse: the names come from the
+        // The app keeps a "Sources to install" list in Browse: the names come from the
         // backup, and the summary lists the same sources (the ones library titles use, not only history).
-        #[cfg(not(target_os = "ios"))]
         {
             remember_source_names(s, backup.sources.iter().map(|(id, name)| (id.to_string(), name.clone())))?;
             summary.missing_sources = missing_sources(s)?
@@ -2247,7 +2238,6 @@ pub async fn backup_import(app: tauri::AppHandle, state: Shared<'_>, request: ta
         Ok(BackupImportResult { summary, repos })
     })
     .await;
-    #[cfg(not(target_os = "ios"))]
     if res.is_ok() {
         catalog_after_restore(Arc::clone(state.inner()));
     }
@@ -2271,7 +2261,6 @@ pub async fn backup_import(app: tauri::AppHandle, state: Shared<'_>, request: ta
 
 /// Loads the novel catalog after a restore and files titles of novel plugins newer than this
 /// version under novels. Offline it does nothing; opening the source list does the same later.
-#[cfg(not(target_os = "ios"))]
 fn catalog_after_restore(state: Arc<AppState>) {
     std::thread::spawn(move || {
         if let Err(e) = plugins::fetch_index(plugins::DEFAULT_INDEX_URL).and_then(|index| refile_novels(&state, &index)) {
@@ -2627,7 +2616,7 @@ pub async fn backup_create(app: tauri::AppHandle, state: Shared<'_>, path: Optio
     Ok(BackupCreateResult { summary, saved })
 }
 
-fn backup_bytes(s: &AppState) -> anyhow::Result<(Vec<u8>, crate::backup::ExportSummary)> {
+pub(crate) fn backup_bytes(s: &AppState) -> anyhow::Result<(Vec<u8>, crate::backup::ExportSummary)> {
     let names = source_names(s)?;
     let repos: Vec<String> = s
         .db
@@ -2703,16 +2692,17 @@ fn source_names(s: &AppState) -> anyhow::Result<std::collections::HashMap<String
     Ok(names)
 }
 
-/// Saves a file the user asked for. Android: the system "Save to…" picker (false if they back
+/// Saves a file the user asked for. Phones: the system "Save to…" picker (false if they back
 /// out). Desktop: `path`, picked by the page's save dialog.
 async fn save_bytes(app: &tauri::AppHandle, bytes: Vec<u8>, name: &str, mime: &str, path: Option<String>) -> CmdResult<bool> {
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         use tauri::Manager;
         let _ = path;
         let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let tmp = dir.join("export.tmp");
+        // iOS names the saved copy after this file.
+        let tmp = dir.join(if cfg!(target_os = "ios") { name } else { "export.tmp" });
         std::fs::write(&tmp, &bytes).map_err(|e| e.to_string())?;
         let tmp_path = tmp.to_string_lossy().into_owned();
         let (handle, name, mime) = (app.clone(), name.to_string(), mime.to_string());
@@ -2728,7 +2718,7 @@ async fn save_bytes(app: &tauri::AppHandle, bytes: Vec<u8>, name: &str, mime: &s
         let _ = std::fs::remove_file(&tmp);
         Ok(saved)
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(not(mobile))]
     {
         let _ = (app, name, mime);
         let path = path.ok_or_else(|| "no file chosen".to_string())?;
