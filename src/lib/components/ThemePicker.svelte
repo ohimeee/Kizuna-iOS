@@ -3,7 +3,7 @@
   import Icon from "./Icon.svelte";
   import { settings, type ThemeMode } from "$lib/settings.svelte";
   import { THEMES } from "$lib/theme/themes";
-  import { isDark } from "$lib/theme/apply";
+  import { isDark, toGrey } from "$lib/theme/apply";
 
   let { columns = 104 }: { columns?: number } = $props();
 
@@ -29,8 +29,8 @@
   {#each THEMES as t (t.id)}
     {@const sc = dark ? t.dark : t.light}
     <button class="theme" class:on={settings.values.appTheme === t.id} onclick={() => settings.set("appTheme", t.id)}>
-      <div class="preview" style:background={sc["background"]}>
-        <div class="bar" style:background={sc["surface-container"]}></div>
+      <div class="preview" style:background={dark ? toGrey(sc["background"]) : sc["background"]}>
+        <div class="bar" style:background={dark ? toGrey(sc["surface-container"]) : sc["surface-container"]}></div>
         <div class="blk" style:background={sc["primary"]}></div>
         <div class="blk2" style:background={sc["secondary-container"]}></div>
         <div class="blk3" style:background={sc["tertiary"]}></div>

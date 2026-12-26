@@ -5,7 +5,7 @@
   // not the reader.
   import type { Chapter } from "$lib/api";
   import Icon from "$lib/components/Icon.svelte";
-  import { formatDate } from "$lib/format";
+  import { relativeDay } from "$lib/format";
   import { onMount, tick } from "svelte";
 
   let { chapters, currentId, onPick, onClose }: {
@@ -45,7 +45,7 @@
             {c.name}
           </span>
           {#if c.bookmark}<Icon name="bookmark" fill size={18} class="bm" />{/if}
-          {#if c.dateUpload}<span class="body-small muted date">{formatDate(c.dateUpload)}</span>{/if}
+          {#if c.dateUpload}<span class="body-small muted date">{relativeDay(c.dateUpload)}</span>{/if}
         </button>
       </li>
     {/each}
@@ -89,12 +89,12 @@
   /* Below the status bar / Dynamic Island, and clear of the home indicator and the left edge in
      landscape on iPhones (env() is 0 on desktop). */
   header {
-    padding-top: calc(8px + env(safe-area-inset-top));
-    padding-left: calc(20px + env(safe-area-inset-left));
+    padding-top: calc(8px + var(--safe-top));
+    padding-left: calc(20px + var(--safe-left));
   }
   footer {
     justify-content: space-between;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+    padding: 8px 8px calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
     border-top: 1px solid var(--outline-variant);
   }
   .spacer { flex: 1; }
@@ -103,7 +103,7 @@
     overflow-y: auto;
     list-style: none;
     margin: 0;
-    padding: 0 8px 0 calc(8px + env(safe-area-inset-left));
+    padding: 0 8px 0 calc(8px + var(--safe-left));
   }
   .row {
     display: flex;

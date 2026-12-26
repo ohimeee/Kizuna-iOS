@@ -13,7 +13,7 @@ fn main() {
     let engine = data.parent().unwrap().join("manga-engine");
     let host = ExtHost::new(EnginePaths::resolve(&engine, data));
     let out = std::env::temp_dir().join("kizuna-manga-image-test");
-    match manga::image(&host, &source, &url, &out) {
+    match manga::image(&host, &source, &url, None, &out) {
         Ok(img) => println!("ok: {} bytes, {:?}", std::fs::metadata(&img.path).map(|m| m.len()).unwrap_or(0), img.content_type),
         Err(e) => println!("ERROR {e:#}"),
     }

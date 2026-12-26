@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import { updater } from "$lib/updater.svelte";
   import { renderReleaseNotes } from "$lib/releaseNotes";
+  import { isAndroid } from "$lib/platform";
 
   const notes = $derived(updater.available?.body ? renderReleaseNotes(updater.available.body) : "");
   const released = $derived.by(() => {
@@ -31,7 +32,12 @@
 
     {#if updater.installing}
       <div class="bar"><div class="fill" style:width="{Math.round(updater.progress * 100)}%"></div></div>
-      <p class="body-small muted">Downloading {Math.round(updater.progress * 100)}%. The app restarts when it's done.</p>
+      <p class="body-small muted">
+        Downloading {Math.round(updater.progress * 100)}%. {isAndroid ? "Android's installer opens when it's done." : "The app restarts when it's done."}
+      </p>
+    {/if}
+    {#if updater.needsPermission && !updater.installing}
+      <p class="body-small">Allow <b>Install unknown apps</b> for Kizuna in the settings page that opened, then come back and tap <b>Update now</b> again.</p>
     {/if}
     {#if updater.lastError}<p class="body-small err">{updater.lastError}</p>{/if}
     {#snippet actions()}

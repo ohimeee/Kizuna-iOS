@@ -55,45 +55,71 @@ function tokenize(html: string): Token[] {
   return tokens;
 }
 
+/** A search highlight, in offsets of the paragraph's rendered text (see paragraphText). */
+export type TextHighlight = { start: number; end: number; active: boolean };
+
+function plainOf(tokens: Token[]): string {
+  return tokens.map((t) => (t.kind === "text" ? t.text : t.kind === "br" ? "\n" : "")).join("");
+}
+
 /**
  * Safe HTML for one paragraph. With `bionic`, roughly the first half of each word is bolded
  * (words of 1-3 letters get one bold letter), on top of the source's own formatting.
+ * `highlights` wrap search hits in `<mark class="hit">` (`hit active` for the current one).
  */
-export function paragraphHtml(html: string, bionic = false): string {
+export function paragraphHtml(html: string, bionic = false, highlights: TextHighlight[] = []): string {
   const tokens = tokenize(html);
+  if (!bionic && !highlights.length) return emit(tokens, null, null);
+  const plain = plainOf(tokens);
 
   // Bionic: which character offsets (in the rendered text) are bold.
-  let boldAt: ((offset: number) => boolean) | null = null;
+  let bold: Uint8Array | null = null;
   if (bionic) {
-    const plain = tokens.map((t) => (t.kind === "text" ? t.text : t.kind === "br" ? "\n" : "")).join("");
-    const bold = new Uint8Array(plain.length);
+    bold = new Uint8Array(plain.length);
     for (const w of plain.matchAll(/\S+/g)) {
       const len = w[0].length;
       const n = len <= 3 ? 1 : Math.max(1, Math.trunc(len * 0.5));
       bold.fill(1, w.index ?? 0, (w.index ?? 0) + n);
     }
-    boldAt = (o) => bold[o] === 1;
   }
+  // 1 = hit, 2 = the active hit (wins where hits overlap).
+  let mark: Uint8Array | null = null;
+  if (highlights.length) {
+    mark = new Uint8Array(plain.length);
+    for (const h of highlights) {
+      const v = h.active ? 2 : 1;
+      for (let i = Math.max(0, h.start); i < Math.min(plain.length, h.end); i++) if (mark[i] < v) mark[i] = v;
+    }
+  }
+  return emit(tokens, bold, mark);
+}
 
+function emit(tokens: Token[], bold: Uint8Array | null, mark: Uint8Array | null): string {
   let out = "";
   const open: string[] = [];
   let offset = 0;
   for (const t of tokens) {
     switch (t.kind) {
       case "text": {
-        if (!boldAt) {
+        if (!bold && !mark) {
           out += escapeHtml(t.text);
         } else {
-          // Group runs of same boldness.
+          // Group runs with the same boldness and highlight.
           let run = "";
-          let runBold = false;
+          let runBold = 0;
+          let runMark = 0;
           const flush = () => {
-            if (run) out += runBold ? `<b class="bionic">${escapeHtml(run)}</b>` : escapeHtml(run);
+            if (!run) return;
+            let piece = escapeHtml(run);
+            if (runBold) piece = `<b class="bionic">${piece}</b>`;
+            if (runMark) piece = `<mark class="hit${runMark === 2 ? " active" : ""}">${piece}</mark>`;
+            out += piece;
             run = "";
           };
           for (let i = 0; i < t.text.length; i++) {
-            const b = boldAt(offset + i);
-            if (b !== runBold) { flush(); runBold = b; }
+            const b = bold ? bold[offset + i] : 0;
+            const m = mark ? mark[offset + i] : 0;
+            if (b !== runBold || m !== runMark) { flush(); runBold = b; runMark = m; }
             run += t.text[i];
           }
           flush();

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- In-app updates: hand a downloaded APK to the system installer (installApk). The APK is
+       shared through the app's own FileProvider (<package>.fileprovider, which covers the cache). -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <!-- Background library updates: ask to be left out of battery optimisation (allowBackground),
+       as Mihon does; some phones otherwise kill the update job. -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+  <!-- App lock (authenticate): without it the system refuses to show the fingerprint / PIN prompt. -->
+  <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+  <application>
+    <activity
+      android:name=".WebActivity"
+      android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|density|fontScale"
+      android:theme="@style/Theme.kizuna_web"
+      android:windowSoftInputMode="adjustResize"
+      android:exported="false" />
+  </application>
+</manifest>

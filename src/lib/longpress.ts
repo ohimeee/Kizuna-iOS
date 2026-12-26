@@ -13,23 +13,26 @@ export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let start = { x: 0, y: 0 };
   let fired = false;
+  let touch = false;
   let swallowUntil = 0;
 
   const cancel = () => {
     if (timer) clearTimeout(timer);
     timer = null;
   };
+  const trigger = () => {
+    cancel();
+    fired = true;
+    swallowUntil = Date.now() + SWALLOW_MS;
+    fire();
+  };
   const down = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") return;
+    touch = e.pointerType !== "mouse";
+    if (!touch) return;
     fired = false;
     start = { x: e.clientX, y: e.clientY };
     cancel();
-    timer = setTimeout(() => {
-      timer = null;
-      fired = true;
-      swallowUntil = Date.now() + SWALLOW_MS;
-      fire();
-    }, HOLD_MS);
+    timer = setTimeout(trigger, HOLD_MS);
   };
   const move = (e: PointerEvent) => {
     if (timer && Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE) cancel();
@@ -52,12 +55,25 @@ export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
       swallowUntil = Date.now() + SWALLOW_MS;
     }
   };
-  // iOS shows its own link preview/menu on a long hold; the hold is ours here.
+  // iOS shows its own link preview/menu on a long hold; the hold is ours here. Android fires
+  // contextmenu at its own touch-and-hold delay (a system setting, often shorter than HOLD_MS) and
+  // cancels the pointer first, so the timer never ran and the text got selected instead: treat
+  // that contextmenu as the long-press (unless this hold already counted as one).
   const contextmenu = (e: Event) => {
     if (fired || timer) e.preventDefault();
+    if (touch && !fired) {
+      e.preventDefault();
+      if (Date.now() > swallowUntil) trigger();
+    }
+  };
+  const selectstart = (e: Event) => {
+    if (touch) e.preventDefault();
   };
 
   node.style.setProperty("-webkit-touch-callout", "none");
+  node.style.setProperty("-webkit-user-select", "none");
+  node.style.setProperty("user-select", "none");
+  node.addEventListener("selectstart", selectstart);
   node.addEventListener("pointerdown", down);
   node.addEventListener("pointermove", move);
   node.addEventListener("pointerup", cancel);
@@ -71,6 +87,7 @@ export const longpress: Action<HTMLElement, () => void> = (node, handler) => {
     },
     destroy() {
       cancel();
+      node.removeEventListener("selectstart", selectstart);
       node.removeEventListener("pointerdown", down);
       node.removeEventListener("pointermove", move);
       node.removeEventListener("pointerup", cancel);

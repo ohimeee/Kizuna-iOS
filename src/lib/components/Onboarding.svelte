@@ -215,7 +215,7 @@
   /* Phones: full screen inside the safe areas; the stepper names only the current step. */
   @media (max-width: 600px) {
     .backdrop {
-      padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+      padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
     }
     .card { height: 100%; }
     header { padding: 20px 20px 4px; }

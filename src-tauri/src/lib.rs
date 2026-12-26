@@ -1,10 +1,29 @@
+#[cfg(target_os = "android")]
+mod android_bg;
+pub mod applog;
 pub mod backup;
 pub mod browser;
 pub mod commands;
 pub mod db;
+pub mod doh;
 pub mod downloads;
+#[cfg(target_os = "android")]
+mod early;
+pub mod errors;
+pub mod fonts;
+pub mod legacy;
+pub mod legacy_downloads;
+pub mod library_csv;
 pub mod manga;
+pub mod migrate;
+#[cfg(target_os = "android")]
+mod native_reader;
+pub mod open_url;
+pub mod autobackup;
 pub mod plugins;
+pub mod schedule;
+pub mod sync;
+pub mod widget;
 mod smoke;
 
 use std::sync::Arc;
@@ -57,7 +76,7 @@ pub fn breadcrumb(msg: &str) {
         }
     }
     #[cfg(not(target_os = "ios"))]
-    eprintln!("Kizuna: {msg}");
+    applog::write(applog::Level::Info, "startup", msg);
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -80,8 +99,19 @@ pub fn run() {
         );
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_haptics::init());
-    #[cfg(target_os = "ios")]
+    #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_kizuna_browser::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_kizuna_mihon::init());
+    // Managed before the window exists, so the page can't ask before it's there.
+    #[cfg(target_os = "android")]
+    let builder = match early::take() {
+        Some(state) => {
+            breadcrumb("library opened early");
+            builder.manage(state)
+        }
+        None => builder,
+    };
     builder
         .setup(|app| {
             breadcrumb("setup: start");
@@ -89,41 +119,39 @@ pub fn run() {
             breadcrumb("setup: browser ready");
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
-            let db = db::Db::open(&data_dir.join("kizuna.db"))?;
+            // Phones: the Caches folder, which isn't backed up to iCloud and which the system
+            // may clear when storage runs low (covers are fetched again as needed).
+            #[cfg(mobile)]
+            let image_cache = app.path().app_cache_dir().map(|d| d.join("image-cache")).unwrap_or_else(|_| data_dir.join("image-cache"));
+            #[cfg(desktop)]
+            let image_cache = data_dir.join("image-cache");
+            // Android: manga requests go to the extensions running inside the app over JNI
+            // (android_bg, set up by KizunaNative.init), so background work can use them too.
+            #[cfg(target_os = "android")]
+            let opened = app.try_state::<Arc<AppState>>().map(|s| s.inner().clone());
+            #[cfg(not(target_os = "android"))]
+            let opened: Option<Arc<AppState>> = None;
+            let state = match opened {
+                Some(state) => state,
+                None => Arc::new(AppState::open(&data_dir, image_cache)?),
+            };
             breadcrumb(&format!("setup: database open in {}", data_dir.display()));
-            let plugins = plugins::PluginStore::new(data_dir.join("sources"))?;
-            // The download folder the user picked (More -> Library), else the default.
-            let default_downloads = data_dir.join("downloads");
-            let chosen = db
-                .settings()?
-                .get(commands::DOWNLOAD_DIR_SETTING)
-                .and_then(|v| v.as_str())
-                .filter(|p| !p.is_empty())
-                .map(std::path::PathBuf::from);
-            let downloads = chosen
-                .and_then(|p| downloads::Downloads::new(p).ok())
-                .map(Ok)
-                .unwrap_or_else(|| downloads::Downloads::new(default_downloads.clone()))?;
-            // Downloads from before readable names: <novel id>/<chapter id> -> <title>/<chapter>.
-            downloads.migrate_numeric(&db);
-            let engine_dir = data_dir.join("manga-engine");
-            let manga = manga::ExtHost::new(manga::EnginePaths::resolve(&engine_dir, data_dir.join("manga")));
-            let state = Arc::new(AppState {
-                db,
-                plugins,
-                downloads,
-                manga,
-                manga_tmp: data_dir.join("manga-tmp"),
-                default_downloads,
-                // Phones: the Caches folder, which isn't backed up to iCloud and which the system
-                // may clear when storage runs low (covers are fetched again as needed).
-                #[cfg(mobile)]
-                image_cache: app.path().app_cache_dir().map(|d| d.join("image-cache")).unwrap_or_else(|_| data_dir.join("image-cache")),
-                #[cfg(desktop)]
-                image_cache: data_dir.join("image-cache"),
-            });
             app.manage(state.clone());
+            #[cfg(target_os = "android")]
+            native_reader::init(state.clone(), app.handle().clone());
             breadcrumb("setup: state ready");
+            // The home-screen widget (Android): catch up on anything changed while the app was closed.
+            // A few seconds in, so it doesn't compete with the library's first paint.
+            #[cfg(not(target_os = "android"))]
+            widget::schedule(state.clone());
+            #[cfg(target_os = "android")]
+            {
+                let state = state.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_secs(3));
+                    widget::schedule(state);
+                });
+            }
             // iOS: downloaded chapters stay out of iCloud backups (they can be fetched again).
             // Off the main thread: setup runs on it, and the plugin call waits for Swift.
             #[cfg(target_os = "ios")]
@@ -143,9 +171,12 @@ pub fn run() {
                 smoke::start(state, data_dir.join("smoke.json"));
             }
             downloads::Downloads::start(app.handle().clone());
-            // The UI shows the (initially hidden) window once its splash is painted. Safety
-            // net in case the frontend fails to load: show it anyway after a few seconds.
+            // The UI shows the (initially hidden) window once its splash is painted. Safety net in
+            // case the frontend fails to load: show it anyway after a few seconds. Not on Android,
+            // where the window is always shown and MainActivity's splash has its own timeout.
+            #[cfg(not(target_os = "android"))]
             let handle = app.handle().clone();
+            #[cfg(not(target_os = "android"))]
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(4));
                 match handle.get_webview_window("main") {
@@ -161,7 +192,7 @@ pub fn run() {
             let state = ctx.app_handle().state::<Arc<AppState>>().inner().clone();
             let uri = request.uri().to_string();
             std::thread::spawn(move || {
-                responder.respond(manga::images::handle(&state.manga, &state.plugins, &state.image_cache, &state.downloads, &state.db, &uri));
+                responder.respond(manga::images::handle(&state.manga, &state.plugins, &state.image_cache, &state.covers, &state.downloads, &state.db, &uri));
             });
         })
         .invoke_handler(tauri::generate_handler![
@@ -172,15 +203,25 @@ pub fn run() {
             commands::source_browse,
             commands::novel_get,
             commands::novel_refresh,
+            commands::novel_migrate,
+            commands::database_clear_unlisted,
+            commands::image_cache_size,
+            commands::image_cache_clear,
+            commands::cover_load,
             commands::novel_set_favorite,
             commands::novel_set_categories,
             commands::chapter_get,
             commands::chapter_content,
             commands::chapter_save_progress,
             commands::chapters_set_read,
+            commands::downloads_delete_read,
             commands::chapters_set_bookmark,
             commands::library_list,
             commands::library_update,
+            commands::sources_missing,
+            commands::library_schedule_updates,
+            commands::library_upcoming,
+            commands::novel_schedule,
             commands::categories_list,
             commands::category_create,
             commands::category_rename,
@@ -193,8 +234,11 @@ pub fn run() {
             commands::usage_add,
             commands::usage_get,
             commands::updates_list,
+            commands::updates_unread_count,
             commands::downloads_enqueue,
             commands::downloads_cancel,
+            commands::downloads_reorder,
+            commands::downloads_reindex,
             commands::downloads_clear,
             commands::downloads_set_paused,
             commands::downloads_state,
@@ -203,12 +247,56 @@ pub fn run() {
             commands::downloads_size,
             commands::settings_get,
             commands::settings_set,
+            commands::log_append,
+            commands::log_read,
+            commands::log_size,
+            commands::log_clear,
+            commands::log_share,
             commands::now_ms,
             commands::status_bar_set_hidden,
+            commands::keep_screen_on,
+            commands::reset_zoom,
+            commands::secure_screen,
+            commands::app_lock_available,
+            commands::app_lock_authenticate,
+            sync::commands::sync_status,
+            sync::commands::sync_sign_in,
+            sync::commands::sync_now,
+            sync::commands::sync_sign_out,
+            commands::manga_page_save,
+            commands::novel_custom_get,
+            commands::novel_custom_set,
+            commands::novel_cover_set_bytes,
+            commands::reader_fonts_list,
+            commands::reader_font_add,
+            commands::reader_font_read,
+            commands::reader_font_remove,
+            commands::novel_cover_set_page,
+            commands::novel_cover_reset,
+            commands::manga_page_share,
+            commands::volume_keys,
+            commands::screen_orientation,
+            commands::battery_optimized,
+            commands::battery_allow,
+            commands::cookies_clear,
             commands::appearance_set,
             commands::share_link,
+            commands::web_page_open,
+            commands::web_page_address,
             commands::log_breadcrumb,
             commands::backup_import,
+            commands::backup_create,
+            commands::backup_auto_run,
+            commands::backup_schedule,
+            commands::backup_auto_list,
+            commands::backup_auto_read,
+            commands::backup_auto_save,
+            commands::library_export,
+            commands::library_export_file_name,
+            commands::app_arch,
+            commands::android_update_download,
+            commands::android_update_install,
+            commands::backup_file_name,
             commands::downloads_location,
             commands::downloads_set_location,
             commands::downloads_open_folder,
@@ -219,9 +307,17 @@ pub fn run() {
             commands::manga_extensions,
             commands::manga_extension_install,
             commands::manga_extension_uninstall,
+            commands::manga_extension_trust,
             commands::manga_browse,
+            commands::open_url,
             commands::manga_pages,
+            commands::native_reader_open,
             commands::manga_sources_cached,
+            commands::local_folder_get,
+            commands::local_folder_pick,
+            commands::legacy_import,
+            commands::legacy_downloads,
+            commands::legacy_folder_pick,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

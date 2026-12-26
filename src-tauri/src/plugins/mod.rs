@@ -15,6 +15,21 @@ pub use engine::Call;
 pub const DEFAULT_INDEX_URL: &str =
     "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/index.json";
 
+/// The catalog's novel plugins (id, lang) when this version was built, so an Android restore can
+/// tell novels from manga without waiting for the download. Newer plugins are sorted out when the
+/// catalog arrives (`Db::mark_novel_sources`).
+#[cfg_attr(target_os = "ios", allow(dead_code))]
+pub const KNOWN_NOVEL_PLUGINS: &[(&str, &str)] = &[
+    ("royalroad", "en"),
+    ("webnovel", "en"),
+    ("novelfire", "en"),
+    ("novelarrow", "en"),
+    ("novelphoenix", "en"),
+    ("azurechronicles", "en"),
+    ("wtrlab", "en"),
+    ("wattpad", "en"),
+];
+
 /// Kizuna's JS manga sources (kind "manga"). Kept apart from the novel index, which the Android
 /// app also reads and which must stay novel-only.
 pub const MANGA_INDEX_URL: &str = "https://raw.githubusercontent.com/ohimeee/Kizuna-iOS/main/manga-sources/index.json";
@@ -142,6 +157,9 @@ pub struct ChapterItem {
     /// stored value.
     #[serde(skip)]
     pub memo: Option<String>,
+    /// Manga scanlation group; novel plugins don't set it.
+    #[serde(skip)]
+    pub scanlator: Option<String>,
 }
 
 fn default_chapter_number() -> f64 {
@@ -164,6 +182,9 @@ pub struct IndexEntry {
     /// 18+ source (adult or mixed content): hidden in Browse unless "Show 18+" is on.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub nsfw: bool,
+    /// The id its titles are stored under (`generate_id`), filled in by `fetch_index`.
+    #[serde(default)]
+    pub source_id: String,
 }
 
 fn novel_kind() -> String {
@@ -247,6 +268,38 @@ pub fn chapters(path: &Path, url: &str) -> Result<Vec<ChapterItem>> {
     parse("chapterList", &run(path, &Call::Chapters(url.to_string()))?)
 }
 
+/// `chapters`, with the start of a long list handed to `on_partial` as soon as it's read.
+/// `stop` ends the call early, with an error.
+pub fn chapters_with_partial(
+    path: &Path,
+    url: &str,
+    on_partial: impl Fn(Vec<ChapterItem>) + 'static,
+    stop: impl Fn() -> bool + 'static,
+) -> Result<Vec<ChapterItem>> {
+    let partial = move |json: String| {
+        if let Ok(list) = parse::<Vec<ChapterItem>>("partialChapters", &json)
+            && !list.is_empty()
+        {
+            on_partial(list);
+        }
+    };
+    engine::with_partial(Box::new(partial), Box::new(stop), || chapters(path, url))
+}
+
+/// The end of a chapter list: `chapters` is everything from position `start` (0 = the first) on.
+#[derive(Debug, Deserialize)]
+pub struct ChapterTail {
+    pub start: usize,
+    pub chapters: Vec<ChapterItem>,
+}
+
+/// Only the end of the chapter list, for a title with `known` chapters already: long lists come in
+/// pages, and an update needs just the last ones. None when the plugin can't do that.
+pub fn chapters_from(path: &Path, url: &str, known: usize) -> Result<Option<ChapterTail>> {
+    let json = run(path, &Call::ChaptersFrom { url: url.to_string(), known })?;
+    if json.is_empty() { Ok(None) } else { parse("chapterListFrom", &json).map(Some) }
+}
+
 pub fn content(path: &Path, url: &str) -> Result<String> {
     run(path, &Call::Content(url.to_string()))
 }
@@ -284,41 +337,87 @@ pub fn pages(path: &Path, url: &str) -> Result<Vec<PageItem>> {
 
 // ---- installed plugin store --------------------------------------------------------------
 
+/// One plugin file as last seen: its modification time and size, and its info (or the error).
+struct Scanned {
+    path: PathBuf,
+    stamp: (Option<std::time::SystemTime>, u64),
+    info: std::result::Result<SourceInfo, String>,
+}
+
 pub struct PluginStore {
     dir: PathBuf,
+    /// Every plugin file's info, from the last scan of the folder. Reading a plugin's info means
+    /// running its whole script in a fresh engine, so this is reused while a file's modification
+    /// time and size are unchanged: a search over 30 sources, the image route (every cover) and
+    /// each browse call would otherwise run every script again.
+    scanned: std::sync::Mutex<Vec<Scanned>>,
 }
 
 impl PluginStore {
     pub fn new(dir: PathBuf) -> Result<Self> {
         std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
-        Ok(Self { dir })
+        Ok(Self { dir, scanned: Default::default() })
     }
 
     pub fn dir(&self) -> &Path {
         &self.dir
     }
 
-    pub fn list(&self) -> Vec<(PathBuf, Result<SourceInfo>)> {
-        let mut out = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&self.dir) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().is_some_and(|e| e == "js") {
-                    let info = load_info(&path);
-                    out.push((path, info));
-                }
-            }
+    /// Brings the cached scan up to date with the folder (re-reading only new or changed files)
+    /// and runs `f` on it.
+    fn with_scan<T>(&self, f: impl FnOnce(&[Scanned]) -> T) -> T {
+        let mut files: Vec<(PathBuf, (Option<std::time::SystemTime>, u64))> = std::fs::read_dir(&self.dir)
+            .map(|it| {
+                it.flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.extension().is_some_and(|e| e == "js"))
+                    .map(|p| {
+                        let m = std::fs::metadata(&p).ok();
+                        let stamp = (m.as_ref().and_then(|m| m.modified().ok()), m.map_or(0, |m| m.len()));
+                        (p, stamp)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        files.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut scanned = self.scanned.lock().unwrap_or_else(|e| e.into_inner());
+        let fresh = scanned.len() == files.len() && scanned.iter().zip(&files).all(|(s, (p, st))| s.path == *p && s.stamp == *st);
+        if !fresh {
+            let mut old: std::collections::HashMap<PathBuf, Scanned> = scanned.drain(..).map(|s| (s.path.clone(), s)).collect();
+            *scanned = files
+                .into_iter()
+                .map(|(path, stamp)| match old.remove(&path) {
+                    Some(s) if s.stamp == stamp && stamp.0.is_some() => s,
+                    _ => {
+                        let info = load_info(&path).map_err(|e| format!("{e:#}"));
+                        Scanned { path, stamp, info }
+                    }
+                })
+                .collect();
         }
-        out.sort_by(|a, b| a.0.cmp(&b.0));
-        out
+        f(&scanned)
+    }
+
+    pub fn list(&self) -> Vec<(PathBuf, Result<SourceInfo>)> {
+        self.with_scan(|all| {
+            all.iter()
+                .map(|s| (s.path.clone(), s.info.clone().map_err(|e| anyhow!(e))))
+                .collect()
+        })
     }
 
     /// Path of the installed plugin with this numeric source id.
     pub fn path_for(&self, source_id: &str) -> Result<PathBuf> {
-        self.list()
-            .into_iter()
-            .find_map(|(p, info)| info.ok().filter(|i| i.id == source_id).map(|_| p))
-            .ok_or_else(|| anyhow!("source {source_id} is not installed"))
+        self.info_for(source_id).map(|(p, _)| p)
+    }
+
+    /// Path and info of the installed plugin with this numeric source id.
+    pub fn info_for(&self, source_id: &str) -> Result<(PathBuf, SourceInfo)> {
+        self.with_scan(|all| {
+            all.iter()
+                .find_map(|s| s.info.as_ref().ok().filter(|i| i.id == source_id).map(|i| (s.path.clone(), i.clone())))
+                .ok_or_else(|| anyhow!("source {source_id} is not installed"))
+        })
     }
 
     pub fn install(&self, entry: &IndexEntry) -> Result<SourceInfo> {
@@ -350,12 +449,25 @@ impl PluginStore {
 
 pub fn fetch_index(url: &str) -> Result<Vec<IndexEntry>> {
     let body = http::HTTP.get(url, "")?;
-    serde_json::from_str(&body).context("plugin index is not valid JSON")
+    let mut list: Vec<IndexEntry> = serde_json::from_str(&body).context("plugin index is not valid JSON")?;
+    for e in &mut list {
+        e.source_id = generate_id(&e.id, &e.lang).to_string();
+    }
+    Ok(list)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn known_novel_plugins_cover_the_catalog() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../novel-sources/index.json");
+        let list: Vec<IndexEntry> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        for e in &list {
+            assert!(KNOWN_NOVEL_PLUGINS.contains(&(e.id.as_str(), e.lang.as_str())), "add {} to KNOWN_NOVEL_PLUGINS", e.id);
+        }
+    }
 
     #[test]
     fn id_matches_mihon_scheme() {
@@ -364,6 +476,28 @@ mod tests {
         assert!(a > 0);
         assert_eq!(a, generate_id("RoyalRoad", "en"));
         assert_ne!(a, generate_id("royalroad", "es"));
+    }
+
+    #[test]
+    fn store_reuses_info_until_a_file_changes() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-store-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store = PluginStore::new(dir.clone()).unwrap();
+        let script = |name: &str| {
+            format!(r#"Register('{{"id":"demo","name":"{name}","lang":"en","baseUrl":"https://example.com"}}'); globalThis.source = {{}};"#)
+        };
+        std::fs::write(dir.join("demo.js"), script("Demo")).unwrap();
+        std::fs::write(dir.join("broken.js"), "this is not a plugin(").unwrap();
+        let id = generate_id("demo", "en").to_string();
+        let (path, info) = store.info_for(&id).unwrap();
+        assert_eq!((info.name.as_str(), path.file_name().unwrap().to_str().unwrap()), ("Demo", "demo.js"));
+        assert_eq!(store.list().iter().filter(|(_, i)| i.is_err()).count(), 1);
+        // A changed file (here a different size) is read again.
+        std::fs::write(dir.join("demo.js"), script("Demo Renamed")).unwrap();
+        assert_eq!(store.info_for(&id).unwrap().1.name, "Demo Renamed");
+        std::fs::remove_file(dir.join("demo.js")).unwrap();
+        assert!(store.path_for(&id).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Live check of the MangaDex manga plugin through the real engine and HTTP client:

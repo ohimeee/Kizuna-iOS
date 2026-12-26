@@ -22,41 +22,56 @@ const BLOCK_TAGS: &[&str] = &[
     "th", "thead", "tr", "ul",
 ];
 
+thread_local! {
+    /// The page parsed last on this thread. A plugin reads many values from one page, and parsing it
+    /// again for each took longer than the download on a phone.
+    static LAST: std::cell::RefCell<Option<(String, Html)>> = const { std::cell::RefCell::new(None) };
+}
+
+fn with_doc<T>(html: &str, f: impl FnOnce(&Html) -> Result<T>) -> Result<T> {
+    // iOS: as before, until it's ported there.
+    if cfg!(target_os = "ios") {
+        return f(&Html::parse_document(html));
+    }
+    LAST.with_borrow_mut(|last| {
+        if !last.as_ref().is_some_and(|(page, _)| page == html) {
+            *last = Some((html.to_string(), Html::parse_document(html)));
+        }
+        f(&last.as_ref().unwrap().1)
+    })
+}
+
+/// Frees the page kept by `with_doc`, once a plugin call is over.
+pub fn forget_page() {
+    LAST.with_borrow_mut(|last| *last = None);
+}
+
 pub fn select_text(html: &str, selector: &str) -> Result<String> {
-    let doc = Html::parse_document(html);
-    Ok(select(&doc, selector)?.first().map(|e| text(*e)).unwrap_or_default())
+    with_doc(html, |doc| Ok(select(doc, selector)?.first().map(|e| text(*e)).unwrap_or_default()))
 }
 
 pub fn select_own_text(html: &str, selector: &str) -> Result<String> {
-    let doc = Html::parse_document(html);
-    Ok(select(&doc, selector)?.first().map(|e| own_text(*e)).unwrap_or_default())
+    with_doc(html, |doc| Ok(select(doc, selector)?.first().map(|e| own_text(*e)).unwrap_or_default()))
 }
 
 pub fn select_attr(html: &str, selector: &str, attr: &str) -> Result<String> {
-    let doc = Html::parse_document(html);
-    Ok(select(&doc, selector)?
-        .first()
-        .and_then(|e| e.value().attr(attr))
-        .unwrap_or_default()
-        .to_string())
+    with_doc(html, |doc| {
+        Ok(select(doc, selector)?.first().and_then(|e| e.value().attr(attr)).unwrap_or_default().to_string())
+    })
 }
 
 pub fn select_html(html: &str, selector: &str) -> Result<String> {
-    let doc = Html::parse_document(html);
-    Ok(select(&doc, selector)?.first().map(|e| e.html()).unwrap_or_default())
+    with_doc(html, |doc| Ok(select(doc, selector)?.first().map(|e| e.html()).unwrap_or_default()))
 }
 
 pub fn select_all_text(html: &str, selector: &str) -> Result<Vec<String>> {
-    let doc = Html::parse_document(html);
-    Ok(select(&doc, selector)?.into_iter().map(text).collect())
+    with_doc(html, |doc| Ok(select(doc, selector)?.into_iter().map(text).collect()))
 }
 
 pub fn select_all_attr(html: &str, selector: &str, attr: &str) -> Result<Vec<String>> {
-    let doc = Html::parse_document(html);
-    Ok(select(&doc, selector)?
-        .into_iter()
-        .map(|e| e.value().attr(attr).unwrap_or_default().to_string())
-        .collect())
+    with_doc(html, |doc| {
+        Ok(select(doc, selector)?.into_iter().map(|e| e.value().attr(attr).unwrap_or_default().to_string()).collect())
+    })
 }
 
 // ---- selection --------------------------------------------------------------------------
@@ -254,6 +269,16 @@ mod tests {
         <div class="content"><p>Hello<br>world</p><p>Second   para</p></div>
         <span id="own">own <b>bold</b> text</span>
     </body></html>"#;
+
+    #[test]
+    fn each_page_is_read_from_its_own_text() {
+        assert_eq!(select_text("<p>one</p>", "p").unwrap(), "one");
+        assert_eq!(select_text("<p>two</p>", "p").unwrap(), "two");
+        assert!(select_text("<p>two</p>", "p[").is_err());
+        assert_eq!(select_text("<p>two</p>", "p").unwrap(), "two");
+        forget_page();
+        assert_eq!(select_text("<p>one</p>", "p").unwrap(), "one");
+    }
 
     #[test]
     fn text_collapses_like_jsoup() {

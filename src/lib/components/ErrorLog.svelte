@@ -67,7 +67,7 @@
     position: fixed;
     left: 8px;
     right: 8px;
-    bottom: calc(8px + env(safe-area-inset-bottom));
+    bottom: calc(8px + var(--safe-bottom));
     z-index: 10000;
     background: #b3261e;
     color: #fff;
@@ -76,7 +76,7 @@
     box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
   }
   .errlog.open {
-    top: calc(8px + env(safe-area-inset-top));
+    top: calc(8px + var(--safe-top));
     display: flex;
     flex-direction: column;
   }

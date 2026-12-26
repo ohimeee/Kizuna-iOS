@@ -1,6 +1,16 @@
 /* Global styles. Colors come from CSS variables set by lib/theme/apply.ts, one per Material 3
    role of the active Kizuna theme (same names as the Android color schemes, kebab-cased). */
 
+/* Safe areas (notch, status bar, home indicator / gesture bar). Use these, not env(), everywhere:
+   Android's WebView before 140 reports wrong insets, so MainActivity sets --safe-* itself from
+   the real window insets; iOS and desktop keep the browser's values (0 on desktop). */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
 @font-face {
   font-family: "Lora";
   src: url("/fonts/lora.ttf") format("truetype");
@@ -23,6 +33,66 @@
   font-family: "Nunito";
   src: url("/fonts/nunito_italic.ttf") format("truetype");
   font-weight: 200 1000;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Bitter";
+  src: url("/fonts/bitter.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Bitter";
+  src: url("/fonts/bitter_italic.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/fonts/atkinson.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("/fonts/atkinson_italic.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: italic;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic_regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic_italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic_bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/opendyslexic_bold_italic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("/fonts/literata.ttf") format("truetype");
+  font-weight: 200 900;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Literata";
+  src: url("/fonts/literata_italic.ttf") format("truetype");
+  font-weight: 200 900;
   font-style: italic;
 }
 
@@ -116,6 +186,15 @@ img {
 .icon-btn:disabled { opacity: 0.38; cursor: default; background: transparent; }
 .icon-btn.active { color: var(--primary); }
 
+/* A long label (a chapter name) inside a .btn: one line, cut with an ellipsis inside the pill. */
+.btn-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.btn:has(.btn-label) { max-width: 100%; }
+.btn:has(.btn-label) > :not(.btn-label) { flex-shrink: 0; }
 .btn {
   display: inline-flex;
   align-items: center;
@@ -265,6 +344,10 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+html.mobile .desktop-only {
+  display: none !important;
+}
+
 /* Touch screens: keyboard/mouse hints mean nothing, controls get Apple's 44 px minimum, and
    hover tints don't stick after a tap (WebKit keeps :hover on the last tapped element). */
 @media (hover: none) and (pointer: coarse) {
@@ -324,3 +407,12 @@ html {
     animation-iteration-count: infinite !important;
   }
 }
+
+/* Phones: no drag preview for held links and images (see the layout's dragstart handler). */
+html.mobile a,
+html.mobile img {
+  -webkit-user-drag: none;
+}
+
+/* No pinch zoom of the whole page outside the novel reader (it adds .page-zoom while open). */
+:where(html:not(.page-zoom), html:not(.page-zoom) *) { touch-action: pan-x pan-y; }

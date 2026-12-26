@@ -21,7 +21,17 @@
       #splash svg { width: 120px; height: auto; animation: splash-in 420ms cubic-bezier(0.2, 0, 0, 1); }
       #splash.hide { opacity: 0; pointer-events: none; }
       @keyframes splash-in { from { opacity: 0; transform: scale(0.9); } }
+      /* Android: the system splash (MainActivity) is the only splash; it stays up until the
+         layout sets window.__kizunaReady, so the web one never shows. */
+      .android #splash { display: none; }
     </style>
+    <script>
+      if (/Android/.test(navigator.userAgent)) {
+        document.documentElement.classList.add("android");
+        // Start on the library itself: the redirect from / loads and shows a page for nothing.
+        if (location.pathname === "/") history.replaceState(null, "", "/library");
+      }
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { onReturn } from "$lib/onReturn";
   import { api, type HistoryItem } from "$lib/api";
   import Dialog from "$lib/components/Dialog.svelte";
   import Icon from "$lib/components/Icon.svelte";
@@ -13,6 +14,7 @@
   let confirmClear = $state(false);
 
   onMount(load);
+  onReturn(load);
   async function load() {
     items = await api.historyList();
     loaded = true;
@@ -36,7 +38,7 @@
 <div class="screen">
   <header class="top-bar">
     <h1>History</h1>
-    <input class="text-field search" placeholder="Search history" bind:value={query} />
+    <input class="text-field search" type="search" enterkeyhint="search" placeholder="Search history" bind:value={query} />
     <button class="icon-btn" title="Clear history" disabled={!items.length} onclick={() => (confirmClear = true)}><Icon name="delete" /></button>
   </header>
   <div class="scroll">
@@ -76,7 +78,9 @@
 </Dialog>
 
 <style>
-  .search { width: min(320px, 40vw); }
+  /* The pill fills the space between the title and the icons (a fixed width left a big gap). */
+  .search { flex: 1; min-width: 0; width: auto; max-width: 420px; margin-left: 12px; }
+  .top-bar h1 { flex: none; margin-right: 0; }
   .day { margin: 16px 24px 4px; color: var(--on-surface-variant); }
   ul { list-style: none; margin: 0; padding: 0 12px; }
   li { display: flex; align-items: center; border-radius: var(--radius-m); padding-right: 8px; }

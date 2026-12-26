@@ -44,6 +44,9 @@ const library: LibraryItem[] = titles.map((title, i) => ({
   lastRead: now - i * 3_600_000,
   categoryIds: [],
   downloaded: i % 3 === 0 ? 10 : 0,
+  latestUpload: Date.now() - i * 3_600_000,
+  latestFetch: Date.now() - i * 1_800_000,
+  bookmarked: i % 4 === 0 ? 1 : 0,
 }));
 
 // Preview scripts can preset settings (e.g. the manga reading mode) with window.__mockSettings.
@@ -104,6 +107,11 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   library_list: () => library,
   novel_get: (a) => novelView(a.id as number),
   novel_refresh: (a) => novelView(a.id as number),
+  novel_migrate: () => ({ read: 12, bookmarks: 1, history: 3 }),
+  open_url: (a) => (String(a.url).includes("example.com") ? 1 : null),
+  image_cache_size: () => 23_400_000,
+  image_cache_clear: () => null,
+  database_clear_unlisted: () => 42,
   chapter_get: (a) => {
     const id = a.id as number;
     return chapters(Math.floor(id / 1000)).find((c) => c.id === id);
@@ -123,7 +131,7 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
     novels: library.map((n) => ({ id: n.id, title: n.title, url: n.url, cover: n.cover, favorite: n.id % 2 === 0 })),
     hasNextPage: false,
   }),
-  downloads_state: () => ({ active: null, queue: [], paused: false }),
+  downloads_state: () => ({ active: [], queue: [], paused: false }),
   downloads_size: () => 0,
   downloads_location: () => ({ path: "/preview/downloads", isDefault: true }),
   library_stats: () => ({
@@ -150,8 +158,30 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
   },
   usage_add: () => null,
   manga_sources_cached: () => ({}),
+  manga_engine_status: () => ({ installed: true, running: true, java: "", jar: "", version: 1, latest: 1, downloadSize: 0, dev: false }),
+  manga_repo_list: () => ({ extensions: [], errors: [] }),
+  manga_extensions: () => [
+    { pkgName: "eu.kanade.tachiyomi.extension.en.aquamanga", name: "Aqua Manga", versionName: "1.6.81", versionCode: 81, lang: "en", nsfw: false,
+      signatureHash: "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2", trusted: true, error: null,
+      sources: [{ id: "1", name: "Aqua Manga", lang: "en", supportsLatest: true, baseUrl: "https://aquamanga.org", pkgName: "x" }] },
+    { pkgName: "eu.kanade.tachiyomi.extension.en.mangakatana", name: "MangaKatana (EN)", versionName: "1.5.3", versionCode: 3, lang: "en", nsfw: false,
+      signatureHash: "7f3c1b90e2d4a6c8b0e1f2a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7", trusted: false, error: null, sources: [] },
+    { pkgName: "eu.kanade.tachiyomi.extension.en.oldsite", name: "Old Site", versionName: "1.3.12", versionCode: 12, lang: "en", nsfw: false,
+      signatureHash: null, trusted: true, error: "Extension lib 1.3 is not supported (only 1.4 to 1.6)", sources: [] },
+  ],
   // kimg:// URLs don't load in a plain browser; preview scripts swap them for placeholders
   manga_pages: () => Array.from({ length: 8 }, (_, i) => ({ index: i, image: null, pageUrl: `/p/${i}`, local: null })),
+  manga_page_save: () => "Pictures/Kizuna",
+  manga_page_share: () => null,
+  updates_unread_count: () => 12,
+  backup_auto_run: () => null,
+  backup_schedule: () => null,
+  backup_auto_list: () => [{ name: "kizuna_auto_1796600000000.tachibk", date: 1796600000000, size: 48213 }, { name: "kizuna_auto_1796000000000.tachibk", date: 1796000000000, size: 47100 }],
+  novel_custom_get: () => ({ title: null, cover: null, notes: "Picked up from the forum thread.", sourceTitle: "Shadow Slave" }),
+  novel_custom_set: () => null,
+  novel_cover_set_bytes: () => null,
+  novel_cover_set_page: () => null,
+  novel_cover_reset: () => null,
   chapters_set_bookmark: () => null,
   chapter_save_progress: () => null,
   now_ms: () => Date.now(),
@@ -163,6 +193,8 @@ const handlers: Record<string, (args: Record<string, unknown>) => unknown> = {
 export function installMockTauri() {
   mockWindows("main");
   mockIPC((cmd, args) => {
+    // Preview scripts can hold a command forever (globalThis.__mockHang = ["cmd"]) to show loading states.
+    if ((globalThis as { __mockHang?: string[] }).__mockHang?.includes(cmd)) return new Promise(() => {});
     const h = handlers[cmd];
     if (h) return h((args ?? {}) as Record<string, unknown>);
     if (cmd.startsWith("plugin:event|")) return 0;

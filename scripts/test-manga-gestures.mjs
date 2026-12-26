@@ -158,10 +158,21 @@ try {
   await p.evaluate(setup);
   await p.waitForTimeout(800);
   const w0 = await p.evaluate(() => document.querySelector(".strip").getBoundingClientRect().width);
+  // further down the chapter, so the pages above count; they stand in for not-yet-loaded pages
+  // (fixed-height placeholders that don't grow with the zoom, as on a phone resuming mid-chapter)
+  await p.evaluate(() => {
+    const st = document.createElement("style");
+    st.textContent = '.slot[data-p="0"], .slot[data-p="1"], .slot[data-p="2"] { height: 200px; overflow: hidden; }';
+    document.head.append(st); const s4 = document.querySelector('.slot[data-p="3"]'); s4.scrollIntoView({ block: "start" }); });
+  await p.waitForTimeout(400);
+  const pageAt = () => p.evaluate(() => document.elementFromPoint(196, 400)?.closest(".slot")?.dataset.p ?? "none");
+  const under0 = await pageAt();
   await p.evaluate(() => window.__t.pinch(196, 400, 100, 200));
   await p.waitForTimeout(500);
   const w1 = await p.evaluate(() => document.querySelector(".strip").getBoundingClientRect().width);
   check("webtoon pinch widens the strip", w1 > w0 * 1.6, `${w0} -> ${w1}`);
+  const under1 = await pageAt();
+  check("webtoon pinch stays on the page under the fingers", under1 === under0, `page ${under0} -> ${under1}`);
   const tr = await p.evaluate(() => document.querySelector(".strip").style.transform);
   check("live transform cleared after pinch", tr === "", tr);
   await p.screenshot({ path: `${out}/manga-webtoon-zoomed.png` });
@@ -173,6 +184,8 @@ try {
   await p.waitForTimeout(700);
   const w3 = await p.evaluate(() => document.querySelector(".strip").getBoundingClientRect().width);
   check("webtoon double tap zooms to 2x", Math.abs(w3 - w0 * 2) < 4, `${w3}`);
+  const under3 = await pageAt();
+  check("webtoon double tap zoom stays on the same page", under3 === under0, `page ${under0} -> ${under3}`);
 
   // ---- webtoon: pull up past the bottom for the next chapter
   await p.goto(`http://localhost:${PORT}/manga-reader/4001`, { waitUntil: "load" });

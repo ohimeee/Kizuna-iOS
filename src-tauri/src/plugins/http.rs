@@ -35,6 +35,8 @@ impl HttpClient {
         let client = Client::builder()
             .user_agent(USER_AGENT)
             .cookie_provider(jar.clone())
+            // DNS over HTTPS when it's turned on (crate::doh), else the system's DNS.
+            .dns_resolver(Arc::new(crate::doh::Resolver))
             .connect_timeout(Duration::from_secs(20))
             .timeout(Duration::from_secs(60))
             .build()
@@ -42,9 +44,18 @@ impl HttpClient {
         Self { client, jar }
     }
 
+    /// Forgets every cookie the plugins' client holds (More → Clear cookies).
+    pub fn clear_cookies(&self) {
+        self.jar.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
     pub fn get(&self, url: &str, headers_json: &str) -> Result<String> {
         let headers = parse_headers(headers_json)?;
-        self.send("GET", url, None, headers)
+        // iOS: as before, until it's ported there.
+        if cfg!(target_os = "ios") {
+            return self.send("GET", url, None, headers);
+        }
+        share(format!("{url}\n{headers_json}"), || self.send("GET", url, None, headers))
     }
 
     pub fn post(&self, url: &str, body: &str, headers_json: &str) -> Result<String> {
@@ -131,27 +142,29 @@ impl HttpClient {
     /// Value of cookie `name` that would be sent to `url`, or "" (matches Android's contract).
     pub fn get_cookie(&self, url: &str, name: &str) -> String {
         let Ok(parsed) = Url::parse(url) else { return String::new() };
-        let own = {
+        // A site fetched through the browser window (Cloudflare) gets that window's cookies with
+        // each request, so those come first: a token from this client's own jar could differ from
+        // the cookie actually sent, and the site rejects the pair (Webnovel's _csrfToken did).
+        let via_browser = crate::browser::available() && crate::browser::host_needs_browser(url);
+        let browser = || if via_browser { crate::browser::cookie(url, name) } else { None };
+        let own = || {
             let store = self.jar.lock().expect("cookie jar poisoned");
             store.matches(&parsed).into_iter().find(|c| c.name() == name).map(|c| c.value().to_string())
         };
-        // A site fetched through the browser window (Cloudflare) sets its cookies there instead.
-        own.or_else(|| {
-            if crate::browser::available() && crate::browser::host_needs_browser(url) {
-                crate::browser::cookie(url, name)
-            } else {
-                None
-            }
-        })
-        .unwrap_or_default()
+        (if via_browser { browser().or_else(own) } else { own() }).unwrap_or_default()
     }
 
     /// Sends with rate-limit retries: (status, cf-mitigated header, body).
     fn execute(&self, build: impl Fn() -> RequestBuilder) -> Result<(u16, Option<String>, String)> {
         let mut retries = 0;
+        let started = std::time::Instant::now();
         loop {
-            let response = build().send().map_err(friendly_error)?;
+            let response = build().send().map_err(|e| {
+                crate::log_info!("http", "{}: failed after {} ms: {e}", e.url().map(|u| u.host_str().unwrap_or("").to_string() + u.path()).unwrap_or_default(), started.elapsed().as_millis());
+                friendly_error(e)
+            })?;
             let status = response.status().as_u16();
+            crate::log_info!("http", "{}{}: {status} in {} ms{}", response.url().host_str().unwrap_or(""), response.url().path(), started.elapsed().as_millis(), if retries > 0 { format!(" (retry {retries})") } else { String::new() });
             let retry_after = response
                 .headers()
                 .get(RETRY_AFTER)
@@ -171,6 +184,24 @@ impl HttpClient {
             std::thread::sleep(Duration::from_secs(secs));
         }
     }
+}
+
+/// The same page asked for twice at the same time (a title's details and chapters are often on one
+/// page) is fetched once; both get the answer.
+fn share(key: String, fetch: impl FnOnce() -> Result<String>) -> Result<String> {
+    use std::sync::{Mutex, OnceLock};
+    type Answer = Arc<OnceLock<Result<String, String>>>;
+    static RUNNING: LazyLock<Mutex<HashMap<String, Answer>>> = LazyLock::new(Default::default);
+    let answer = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).entry(key.clone()).or_default().clone();
+    // The first caller fetches, the others wait here for it.
+    let out = answer
+        .get_or_init(|| {
+            let out = fetch().map_err(|e| format!("{e:#}"));
+            RUNNING.lock().unwrap_or_else(|e| e.into_inner()).remove(&key);
+            out
+        })
+        .clone();
+    out.map_err(|e| anyhow::anyhow!(e))
 }
 
 const SITE_DOWN: &str = "the site is down (HTTP";
@@ -254,6 +285,26 @@ mod tests {
             let _ = write!(s, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
         });
         url
+    }
+
+    #[test]
+    fn the_same_page_at_once_is_fetched_once() {
+        // `serve` answers a single request, so a second one would fail.
+        let url = serve("200 OK");
+        let both: Vec<_> = (0..2)
+            .map(|_| {
+                let key = url.clone();
+                std::thread::spawn(move || {
+                    share(key.clone(), || {
+                        std::thread::sleep(Duration::from_millis(200));
+                        HTTP.send("GET", &key, None, HeaderMap::new())
+                    })
+                })
+            })
+            .collect();
+        assert!(both.into_iter().all(|t| t.join().unwrap().unwrap().contains("page")));
+        // Not kept afterwards: the next call fetches again.
+        assert_eq!(share(url, || Ok("new".into())).unwrap(), "new");
     }
 
     #[test]

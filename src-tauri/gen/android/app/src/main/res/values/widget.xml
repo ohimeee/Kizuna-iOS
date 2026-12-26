@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen updates widget (UpdatesWidget.kt). Android 12+ uses the wallpaper's colours
+     (values-v31), like the old app's widget. -->
+<resources>
+    <color name="widget_background">#FFFBE4E7</color>
+    <color name="widget_on_background">#FF3B2A2D</color>
+    <color name="widget_cover_placeholder">#33000000</color>
+    <dimen name="widget_radius">16dp</dimen>
+    <dimen name="widget_cover_radius">12dp</dimen>
+    <string name="widget_updates_label">Updates</string>
+    <string name="widget_updates_description">Covers of titles with new chapters</string>
+</resources>

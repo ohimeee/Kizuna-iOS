@@ -24,6 +24,18 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 
 type Pending = Arc<Mutex<HashMap<u64, Sender<Result<Value, String>>>>>;
 
+/// Android: answers requests in-process (the kizuna-mihon plugin) instead of the JVM process.
+#[cfg(target_os = "android")]
+type AndroidBackend = Box<dyn Fn(&str, Value) -> Result<Value, String> + Send + Sync>;
+#[cfg(target_os = "android")]
+static ANDROID_BACKEND: std::sync::OnceLock<AndroidBackend> = std::sync::OnceLock::new();
+
+/// Set once at startup on Android (lib.rs); every `ExtHost::call` goes there.
+#[cfg(target_os = "android")]
+pub fn set_android_backend(backend: AndroidBackend) {
+    let _ = ANDROID_BACKEND.set(backend);
+}
+
 struct Running {
     child: Child,
     stdin: ChildStdin,
@@ -56,7 +68,8 @@ impl EnginePaths {
     }
 
     pub fn installed(&self) -> bool {
-        self.java.is_file() && self.jar.is_file()
+        // Android runs extensions inside the app: nothing to download.
+        cfg!(target_os = "android") || (self.java.is_file() && self.jar.is_file())
     }
 }
 
@@ -78,6 +91,9 @@ impl ExtHost {
     }
 
     pub fn is_running(&self) -> bool {
+        if cfg!(target_os = "android") {
+            return true;
+        }
         let mut guard = self.running.lock().unwrap();
         match guard.as_mut() {
             Some(r) => matches!(r.child.try_wait(), Ok(None)),
@@ -87,6 +103,13 @@ impl ExtHost {
 
     /// Sends a request and waits for its reply (starting the host if needed).
     pub fn call<T: DeserializeOwned>(&self, method: &str, params: Value) -> Result<T> {
+        #[cfg(target_os = "android")]
+        {
+            let backend = ANDROID_BACKEND.get().context("the manga add-on isn't ready yet")?;
+            let value = backend(method, params).map_err(|e| anyhow!(e))?;
+            return serde_json::from_value(value).with_context(|| format!("unexpected reply to {method}"));
+        }
+        #[allow(unreachable_code)]
         let rx = {
             let mut guard = self.running.lock().unwrap();
             if !guard.as_mut().is_some_and(|r| matches!(r.child.try_wait(), Ok(None))) {
@@ -143,8 +166,8 @@ impl ExtHost {
             .arg("-XX:+UseSerialGC")
             // dex2jar output doesn't always pass the JVM's strict bytecode verifier ("Bad type
             // on operand stack" when it can't resolve a type while computing frames), though it
-            // runs fine. Extensions are fully trusted code either way (as on Android), so the
-            // verifier isn't a security boundary here. (A diagnostic option since JDK 25.)
+            // runs fine. The boundary is the signing-key check before an extension's code is loaded
+            // (Extensions.kt, as on Android), not the verifier. (A diagnostic option since JDK 25.)
             .arg("-XX:+UnlockDiagnosticVMOptions")
             .arg("-XX:-BytecodeVerificationRemote")
             .arg("-Xmx768m")

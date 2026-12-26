@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::plugins::{ChapterItem, NovelDetails};
 
-const SCHEMA_VERSION: i64 = 4;
+const SCHEMA_VERSION: i64 = 6;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS novels (
@@ -94,6 +94,14 @@ pub struct Db {
     conn: Mutex<Connection>,
 }
 
+/// One title from a source listing, for `Db::upsert_listed_page`.
+pub struct ListedItem<'a> {
+    pub url: &'a str,
+    pub title: &'a str,
+    pub cover: Option<&'a str>,
+    pub memo: Option<String>,
+}
+
 // ---- row types -------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Serialize)]
@@ -132,6 +140,30 @@ pub struct Chapter {
     pub last_paragraph: i64,
     pub progress: i64,
     pub date_fetch: i64,
+    /// Group that translated it (manga); empty when the source doesn't say.
+    pub scanlator: Option<String>,
+}
+
+#[cfg(test)]
+impl Chapter {
+    pub fn test(id: i64, novel_id: i64, name: &str) -> Self {
+        Self {
+            id,
+            novel_id,
+            url: format!("/c/{id}"),
+            name: name.into(),
+            chapter_number: -1.0,
+            date_upload: 0,
+            source_order: id,
+            read: false,
+            bookmark: false,
+            locked: false,
+            last_paragraph: 0,
+            progress: 0,
+            date_fetch: 0,
+            scanlator: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -145,6 +177,11 @@ pub struct LibraryItem {
     pub category_ids: Vec<i64>,
     /// Chapters with a saved download.
     pub downloaded: i64,
+    /// Newest chapter's upload date and newest fetch date (ms; 0 = none), for sorting.
+    pub latest_upload: i64,
+    pub latest_fetch: i64,
+    /// Bookmarked chapters.
+    pub bookmarked: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -208,13 +245,30 @@ pub struct UpdateItem {
     pub novel_cover: Option<String>,
     pub kind: String,
     pub source_id: String,
+    /// The chapter has a saved download.
+    pub downloaded: bool,
 }
 
-const NOVEL_COLS: &str = "n.id, n.source_id, n.url, n.title, n.cover, n.author, n.description, n.genres, \
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct NovelCustom {
+    pub title: Option<String>,
+    /// `kizuna-cover:<file>` (a file under <app data>/covers).
+    pub cover: Option<String>,
+    pub notes: Option<String>,
+    /// The source's own title, shown as the placeholder while editing.
+    pub source_title: String,
+}
+
+/// A title the user renamed or gave their own cover (Edit) shows that everywhere: custom_title /
+/// custom_cover win over the source's title / cover, which stay stored for "Reset".
+const NOVEL_COLS: &str = "n.id, n.source_id, n.url, COALESCE(n.custom_title, n.title), COALESCE(n.custom_cover, n.cover), n.author, n.description, n.genres, \
      n.status, n.favorite, n.initialized, n.date_added, n.last_update, n.kind";
 
 const CHAPTER_COLS: &str = "c.id, c.novel_id, c.url, c.name, c.chapter_number, c.date_upload, c.source_order, \
-     c.read, c.bookmark, c.locked, c.last_paragraph, c.progress, c.date_fetch";
+     c.read, c.bookmark, c.locked, c.last_paragraph, c.progress, c.date_fetch, c.scanlator";
+/// How many columns CHAPTER_COLS selects: extra columns of a query start at this index.
+const CHAPTER_N: usize = 14;
 
 fn novel_from(row: &rusqlite::Row, o: usize) -> rusqlite::Result<Novel> {
     let genres: String = row.get(o + 7)?;
@@ -251,6 +305,7 @@ fn chapter_from(row: &rusqlite::Row, o: usize) -> rusqlite::Result<Chapter> {
         last_paragraph: row.get(o + 10)?,
         progress: row.get(o + 11)?,
         date_fetch: row.get(o + 12)?,
+        scanlator: row.get(o + 13)?,
     })
 }
 
@@ -258,6 +313,8 @@ impl Db {
     pub fn open(path: &Path) -> Result<Self> {
         let conn = Connection::open(path).with_context(|| format!("opening {}", path.display()))?;
         conn.execute_batch("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;")?;
+        // Android's background library update opens its own connection next to the app's.
+        conn.busy_timeout(std::time::Duration::from_secs(10))?;
         conn.execute_batch(SCHEMA)?;
         // v2: manga live in the same table as novels.
         let has_kind: bool = conn
@@ -271,6 +328,11 @@ impl Db {
         if !has_dl {
             conn.execute_batch("ALTER TABLE chapters ADD COLUMN download_path TEXT;")?;
         }
+        // v5: a manga chapter's scanlator (the chapter list can filter by group).
+        let has_scan: bool = conn.prepare("SELECT 1 FROM pragma_table_info('chapters') WHERE name = 'scanlator'")?.exists([])?;
+        if !has_scan {
+            conn.execute_batch("ALTER TABLE chapters ADD COLUMN scanlator TEXT;")?;
+        }
         // v3: manga extensions' private `memo` (extension-lib 1.6), handed back on later calls.
         for table in ["novels", "chapters"] {
             let has_memo: bool = conn
@@ -280,7 +342,23 @@ impl Db {
                 conn.execute_batch(&format!("ALTER TABLE {table} ADD COLUMN memo TEXT NOT NULL DEFAULT '{{}}';"))?;
             }
         }
-        conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        // v6: the user's own title, cover (a file under <app data>/covers) and notes (Edit).
+        for col in ["custom_title", "custom_cover", "notes"] {
+            let has: bool = conn
+                .prepare(&format!("SELECT 1 FROM pragma_table_info('novels') WHERE name = '{col}'"))?
+                .exists([])?;
+            if !has {
+                conn.execute_batch(&format!("ALTER TABLE novels ADD COLUMN {col} TEXT;"))?;
+            }
+        }
+        // Sync between devices (sync.rs). iOS: not yet, until it's ported there.
+        if cfg!(not(target_os = "ios")) {
+            crate::sync::install(&conn)?;
+        }
+        // Only when it changed: a write here waits for the storage on every start.
+        if conn.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0))? != SCHEMA_VERSION {
+            conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        }
         Ok(Self { conn: Mutex::new(conn) })
     }
 
@@ -295,6 +373,45 @@ impl Db {
         let out = f(&tx)?;
         tx.commit()?;
         Ok(out)
+    }
+
+    /// This device's sync file contents (sync.rs).
+    pub fn sync_snapshot(&self) -> Result<crate::sync::Snapshot> {
+        crate::sync::snapshot(&self.conn())
+    }
+
+    /// Takes in another device's sync file.
+    pub fn sync_merge(&self, other: &crate::sync::Snapshot) -> Result<crate::sync::Merged> {
+        self.transaction(|tx| crate::sync::merge(tx, other))
+    }
+
+    /// Memory for SQLite's page cache, in KiB (its default is 2000). A big import with the default
+    /// keeps writing pages out and reading them back.
+    #[cfg_attr(target_os = "ios", allow(dead_code))]
+    pub fn set_cache_kib(&self, kib: u32) -> Result<()> {
+        Ok(self.conn().pragma_update(None, "cache_size", -i64::from(kib))?)
+    }
+
+    /// Files titles of these sources under novels: a restore that didn't know a newer novel plugin
+    /// took them for manga. Returns how many changed.
+    #[cfg_attr(target_os = "ios", allow(dead_code))]
+    pub fn mark_novel_sources<'a>(&self, ids: impl Iterator<Item = &'a str>) -> Result<usize> {
+        self.transaction(|tx| {
+            let mut stmt = tx.prepare("UPDATE novels SET kind = 'novel' WHERE source_id = ?1 AND kind = 'manga'")?;
+            let mut changed = 0;
+            for id in ids {
+                changed += stmt.execute([id])?;
+            }
+            Ok(changed)
+        })
+    }
+
+    /// Library titles per source: (source id, "novel" or "manga", titles).
+    pub fn library_sources(&self) -> Result<Vec<(String, String, usize)>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT source_id, kind, COUNT(*) FROM novels WHERE favorite = 1 GROUP BY source_id, kind")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? as usize)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     // ---- novels ------------------------------------------------------------------------
@@ -321,10 +438,74 @@ impl Db {
         )?)
     }
 
+    /// `upsert_listed` and `favorites_among` for a whole page of source results, in one
+    /// transaction with cached statements (one disk sync per page instead of one per title, and the
+    /// lock taken once: global search saves pages from several sources at the same time). A
+    /// `Some` memo is stored on the row. Returns each item's (id, in library), in order.
+    pub fn upsert_listed_page(&self, source_id: &str, kind: &str, items: &[ListedItem<'_>]) -> Result<Vec<(i64, bool)>> {
+        let mut conn = self.conn();
+        let tx = conn.transaction()?;
+        let mut out = Vec::with_capacity(items.len());
+        {
+            let mut fav = tx.prepare_cached("SELECT 1 FROM novels WHERE source_id = ?1 AND url = ?2 AND favorite = 1")?;
+            let favorites: Vec<bool> = items.iter().map(|it| fav.exists(params![source_id, it.url])).collect::<rusqlite::Result<_>>()?;
+            let mut upsert = tx.prepare_cached(
+                "INSERT INTO novels (source_id, url, title, cover, kind) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(source_id, url) DO UPDATE SET
+                   title = CASE WHEN favorite = 0 THEN excluded.title ELSE title END,
+                   cover = CASE WHEN favorite = 0 AND excluded.cover IS NOT NULL THEN excluded.cover ELSE cover END",
+            )?;
+            let mut id_of = tx.prepare_cached("SELECT id FROM novels WHERE source_id = ?1 AND url = ?2")?;
+            let mut set_memo = tx.prepare_cached("UPDATE novels SET memo = ?2 WHERE id = ?1")?;
+            for (it, favorite) in items.iter().zip(favorites) {
+                upsert.execute(params![source_id, it.url, it.title, it.cover, kind])?;
+                let id: i64 = id_of.query_row(params![source_id, it.url], |r| r.get(0))?;
+                if let Some(memo) = &it.memo {
+                    set_memo.execute(params![id, memo])?;
+                }
+                out.push((id, favorite));
+            }
+        }
+        tx.commit()?;
+        Ok(out)
+    }
+
     pub fn novel(&self, id: i64) -> Result<Novel> {
         let conn = self.conn();
         conn.query_row(&format!("SELECT {NOVEL_COLS} FROM novels n WHERE n.id = ?1"), [id], |r| novel_from(r, 0))
             .with_context(|| format!("novel {id} not found"))
+    }
+
+    /// The user's own title / cover / notes for a title (None = the source's).
+    pub fn novel_custom(&self, id: i64) -> Result<NovelCustom> {
+        Ok(self.conn().query_row(
+            "SELECT custom_title, custom_cover, notes, title FROM novels WHERE id = ?1",
+            [id],
+            |r| Ok(NovelCustom { title: r.get(0)?, cover: r.get(1)?, notes: r.get(2)?, source_title: r.get(3)? }),
+        )?)
+    }
+
+    /// Edit: a blank title or notes clears it (back to the source's title / no notes).
+    /// "novel" or "manga".
+    pub fn novel_kind(&self, id: i64) -> Result<Option<String>> {
+        Ok(self.conn().query_row("SELECT kind FROM novels WHERE id = ?1", [id], |r| r.get(0)).optional()?)
+    }
+
+    pub fn set_novel_custom(&self, id: i64, title: Option<&str>, notes: Option<&str>) -> Result<()> {
+        let blank = |v: Option<&str>| v.map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
+        self.conn().execute(
+            "UPDATE novels SET custom_title = ?2, notes = ?3 WHERE id = ?1",
+            params![id, blank(title), blank(notes)],
+        )?;
+        Ok(())
+    }
+
+    /// Sets (Some) or clears (None) the custom cover; returns the one it replaced.
+    pub fn set_novel_cover(&self, id: i64, cover: Option<&str>) -> Result<Option<String>> {
+        let conn = self.conn();
+        let old: Option<String> = conn.query_row("SELECT custom_cover FROM novels WHERE id = ?1", [id], |r| r.get(0))?;
+        conn.execute("UPDATE novels SET custom_cover = ?2 WHERE id = ?1", params![id, cover])?;
+        Ok(old)
     }
 
     /// Favorite flags for a page of source results, keyed by url.
@@ -391,6 +572,22 @@ impl Db {
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// (chapter id, path) of every chapter marked downloaded.
+    pub fn all_download_paths(&self) -> Result<Vec<(i64, String)>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT id, download_path FROM chapters WHERE download_path IS NOT NULL")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// (id, title, favorite) of every title, for matching download folders to titles.
+    pub fn novel_titles(&self) -> Result<Vec<(i64, String, bool)>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare("SELECT id, title, favorite FROM novels")?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// The folder a novel's downloads already use, if any.
     pub fn novel_download_folder(&self, novel_id: i64) -> Result<Option<String>> {
         Ok(self.download_paths(novel_id)?.into_iter().find_map(|(_, p)| p.split_once('/').map(|(f, _)| f.to_string())))
@@ -448,6 +645,45 @@ impl Db {
     /// chapters that still exist, removes chapters the source dropped, and stamps new ones
     /// with `date_fetch` (what the Updates screen lists). Returns how many were new.
     pub fn sync_chapters(&self, novel_id: i64, fetched: &[ChapterItem]) -> Result<usize> {
+        self.sync_chapters_at(novel_id, 0, fetched, false)
+    }
+
+    /// A title's very first chapter list, maybe after the start of it was saved already: nothing in
+    /// it is news for the Updates tab.
+    pub fn sync_first_chapters(&self, novel_id: i64, fetched: &[ChapterItem]) -> Result<usize> {
+        self.sync_chapters_at(novel_id, 0, fetched, true)
+    }
+
+    /// Adds the end of a chapter list (everything from position `start` on) to the chapters the
+    /// title has. Only when it fits: it has to repeat the known chapters from `start` on, in the
+    /// same order. Otherwise (chapters removed, moved or renumbered) nothing changes and it returns
+    /// None: the whole list is needed.
+    pub fn append_chapters(&self, novel_id: i64, start: usize, tail: &[ChapterItem]) -> Result<Option<usize>> {
+        let known = self.chapter_urls(novel_id)?;
+        let fits = start < known.len()
+            && tail.len() >= known.len() - start
+            && known[start..].iter().zip(tail).all(|(url, c)| *url == c.url);
+        if !fits {
+            return Ok(None);
+        }
+        self.sync_chapters_at(novel_id, start, tail, false).map(Some)
+    }
+
+    /// A title's chapter URLs in the source's order.
+    fn chapter_urls(&self, novel_id: i64) -> Result<Vec<String>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached("SELECT url FROM chapters WHERE novel_id = ?1 ORDER BY source_order, id")?;
+        let rows = stmt.query_map([novel_id], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn chapter_count(&self, novel_id: i64) -> Result<usize> {
+        Ok(self.conn().query_row("SELECT COUNT(*) FROM chapters WHERE novel_id = ?1", [novel_id], |r| r.get::<_, i64>(0))? as usize)
+    }
+
+    /// `fetched` starts at position `start` of the list; chapters are only removed when it's the
+    /// whole list (`start` 0).
+    fn sync_chapters_at(&self, novel_id: i64, start: usize, fetched: &[ChapterItem], first: bool) -> Result<usize> {
         let mut conn = self.conn();
         let tx = conn.transaction()?;
         let had_any: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM chapters WHERE novel_id = ?1)", [novel_id], |r| r.get(0))?;
@@ -456,17 +692,18 @@ impl Db {
         if fetched.is_empty() && had_any {
             anyhow::bail!("the source returned no chapters, so the ones you have were kept");
         }
+        let had_any = had_any && !first;
         let now = now_ms();
         let mut new_count = 0;
         {
             let mut exists = tx.prepare_cached("SELECT 1 FROM chapters WHERE novel_id = ?1 AND url = ?2")?;
             let mut upsert = tx.prepare_cached(
-                "INSERT INTO chapters (novel_id, url, name, chapter_number, date_upload, source_order, locked, date_fetch, memo)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, COALESCE(?9, '{}'))
+                "INSERT INTO chapters (novel_id, url, name, chapter_number, date_upload, source_order, locked, date_fetch, memo, scanlator)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, COALESCE(?9, '{}'), ?10)
                  ON CONFLICT(novel_id, url) DO UPDATE SET
                    name = excluded.name, chapter_number = excluded.chapter_number,
                    date_upload = excluded.date_upload, source_order = excluded.source_order,
-                   locked = excluded.locked, memo = COALESCE(?9, memo)",
+                   locked = excluded.locked, memo = COALESCE(?9, memo), scanlator = excluded.scanlator",
             )?;
             for (i, c) in fetched.iter().enumerate() {
                 let is_new = !exists.exists(params![novel_id, c.url])?;
@@ -476,19 +713,32 @@ impl Db {
                     new_count += 1;
                 }
                 upsert.execute(params![
-                    novel_id, c.url, c.name, c.chapter_number, c.date_upload, i as i64, c.locked, fetch_time, c.memo
+                    novel_id, c.url, c.name, c.chapter_number, c.date_upload, (start + i) as i64, c.locked, fetch_time, c.memo, c.scanlator
                 ])?;
             }
         }
         // Drop chapters no longer listed by the source.
-        let urls: Vec<&str> = fetched.iter().map(|c| c.url.as_str()).collect();
-        let json = serde_json::to_string(&urls)?;
-        tx.execute(
-            "DELETE FROM chapters WHERE novel_id = ?1 AND url NOT IN (SELECT value FROM json_each(?2))",
-            params![novel_id, json],
-        )?;
+        if start == 0 {
+            let urls: Vec<&str> = fetched.iter().map(|c| c.url.as_str()).collect();
+            let json = serde_json::to_string(&urls)?;
+            tx.execute(
+                "DELETE FROM chapters WHERE novel_id = ?1 AND url NOT IN (SELECT value FROM json_each(?2))",
+                params![novel_id, json],
+            )?;
+        }
         tx.commit()?;
         Ok(new_count)
+    }
+
+    /// Chapters of a title first seen at or after `since` (ms), oldest first, skipping locked
+    /// (paid) ones: what "Download new chapters" fetches after a library update.
+    pub fn new_chapters_since(&self, novel_id: i64, since: i64) -> Result<Vec<(i64, String)>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(
+            "SELECT id, name FROM chapters WHERE novel_id = ?1 AND date_fetch >= ?2 AND locked = 0 ORDER BY source_order DESC",
+        )?;
+        let rows = stmt.query_map(params![novel_id, since], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn set_read(&self, ids: &[i64], read: bool) -> Result<()> {
@@ -518,8 +768,13 @@ impl Db {
 
     /// Saves the reader position. `mark_read` only ever sets read (never clears it), matching
     /// Android: reaching the end marks read; scrolling back doesn't unmark.
-    pub fn save_progress(&self, chapter_id: i64, paragraph: i64, percent: i64, mark_read: bool) -> Result<()> {
+    /// Returns true when this save marked the chapter read (it wasn't before).
+    pub fn save_progress(&self, chapter_id: i64, paragraph: i64, percent: i64, mark_read: bool) -> Result<bool> {
         let conn = self.conn();
+        let was_read: bool = conn
+            .query_row("SELECT read FROM chapters WHERE id = ?1", params![chapter_id], |r| r.get(0))
+            .optional()?
+            .unwrap_or(false);
         conn.execute(
             "UPDATE chapters SET last_paragraph = ?2, progress = ?3,
                read = CASE WHEN ?4 = 1 THEN 1 ELSE read END WHERE id = ?1",
@@ -530,7 +785,7 @@ impl Db {
              ON CONFLICT(chapter_id) DO UPDATE SET last_read = excluded.last_read",
             params![chapter_id, now_ms()],
         )?;
-        Ok(())
+        Ok(mark_read && !was_read)
     }
 
     // ---- library -----------------------------------------------------------------------
@@ -544,7 +799,10 @@ impl Db {
                COALESCE((SELECT MAX(h.last_read) FROM history h JOIN chapters c ON c.id = h.chapter_id
                          WHERE c.novel_id = n.id), 0),
                COALESCE((SELECT json_group_array(category_id) FROM novel_categories nc WHERE nc.novel_id = n.id), '[]'),
-               (SELECT COUNT(*) FROM chapters c WHERE c.novel_id = n.id AND c.download_path IS NOT NULL)
+               (SELECT COUNT(*) FROM chapters c WHERE c.novel_id = n.id AND c.download_path IS NOT NULL),
+               COALESCE((SELECT MAX(c.date_upload) FROM chapters c WHERE c.novel_id = n.id), 0),
+               COALESCE((SELECT MAX(c.date_fetch) FROM chapters c WHERE c.novel_id = n.id), 0),
+               (SELECT COUNT(*) FROM chapters c WHERE c.novel_id = n.id AND c.bookmark = 1)
              FROM novels n WHERE n.favorite = 1"
         ))?;
         let rows = stmt.query_map([], |r| {
@@ -556,6 +814,9 @@ impl Db {
                 last_read: r.get(16)?,
                 category_ids: serde_json::from_str(&cats).unwrap_or_default(),
                 downloaded: r.get(18)?,
+                latest_upload: r.get(19)?,
+                latest_fetch: r.get(20)?,
+                bookmarked: r.get(21)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -617,7 +878,7 @@ impl Db {
         let conn = self.conn();
         // One row per novel: its most recently read chapter (like Mihon's History).
         let mut stmt = conn.prepare_cached(&format!(
-            "SELECT {CHAPTER_COLS}, n.title, n.cover, h.last_read, n.kind, n.source_id
+            "SELECT {CHAPTER_COLS}, COALESCE(n.custom_title, n.title), COALESCE(n.custom_cover, n.cover), h.last_read, n.kind, n.source_id
              FROM history h
              JOIN chapters c ON c.id = h.chapter_id
              JOIN novels n ON n.id = c.novel_id
@@ -628,11 +889,11 @@ impl Db {
         let rows = stmt.query_map([limit], |r| {
             Ok(HistoryItem {
                 chapter: chapter_from(r, 0)?,
-                novel_title: r.get(13)?,
-                novel_cover: r.get(14)?,
-                last_read: r.get(15)?,
-                kind: r.get(16)?,
-                source_id: r.get(17)?,
+                novel_title: r.get(CHAPTER_N)?,
+                novel_cover: r.get(CHAPTER_N + 1)?,
+                last_read: r.get(CHAPTER_N + 2)?,
+                kind: r.get(CHAPTER_N + 3)?,
+                source_id: r.get(CHAPTER_N + 4)?,
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -649,6 +910,32 @@ impl Db {
                 |r| r.get(0),
             )
             .optional()?)
+    }
+
+    /// More -> Clear database: forgets titles that aren't in the library (rows left from
+    /// browsing), except ones with downloaded chapters and, with `keep_read`, ones you've read.
+    /// Returns how many were removed.
+    pub fn clear_unlisted(&self, keep_read: bool) -> Result<usize> {
+        let conn = self.conn();
+        let n = conn.execute(
+            "DELETE FROM novels WHERE favorite = 0
+               AND id NOT IN (SELECT novel_id FROM chapters WHERE download_path IS NOT NULL)
+               AND (?1 = 0 OR id NOT IN (
+                 SELECT c.novel_id FROM chapters c LEFT JOIN history h ON h.chapter_id = c.id
+                 WHERE c.read = 1 OR h.chapter_id IS NOT NULL))",
+            params![keep_read],
+        )?;
+        Ok(n)
+    }
+
+    /// Last read time per chapter of one title.
+    pub fn history_of(&self, novel_id: i64) -> Result<std::collections::HashMap<i64, i64>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(
+            "SELECT h.chapter_id, h.last_read FROM history h JOIN chapters c ON c.id = h.chapter_id WHERE c.novel_id = ?1",
+        )?;
+        let rows = stmt.query_map([novel_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn remove_history(&self, novel_id: i64) -> Result<()> {
@@ -718,7 +1005,7 @@ impl Db {
         let mut stmt = conn.prepare_cached("SELECT last_read FROM history WHERE last_read >= ?1")?;
         s.activity = stmt.query_map([since_ms], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
         let mut stmt = conn.prepare_cached(
-            "SELECT n.id, n.title, n.cover, n.kind, COUNT(*) FROM chapters c JOIN novels n ON n.id = c.novel_id
+            "SELECT n.id, COALESCE(n.custom_title, n.title), COALESCE(n.custom_cover, n.cover), n.kind, COUNT(*) FROM chapters c JOIN novels n ON n.id = c.novel_id
              WHERE n.favorite = 1 AND c.read = 1 GROUP BY n.id ORDER BY COUNT(*) DESC, n.title LIMIT 5",
         )?;
         s.top_titles = stmt
@@ -750,15 +1037,67 @@ impl Db {
         Ok(s)
     }
 
+    /// Unread chapters on the Updates screen (library titles' chapters found by updates): the
+    /// Updates tab's badge.
+    pub fn updates_unread(&self) -> Result<i64> {
+        Ok(self.conn().query_row(
+            "SELECT COUNT(*) FROM chapters c JOIN novels n ON n.id = c.novel_id
+             WHERE n.favorite = 1 AND c.date_fetch > 0 AND c.read = 0",
+            [],
+            |r| r.get(0),
+        )?)
+    }
+
     pub fn updates(&self, limit: i64) -> Result<Vec<UpdateItem>> {
         let conn = self.conn();
         let mut stmt = conn.prepare_cached(&format!(
-            "SELECT {CHAPTER_COLS}, n.title, n.cover, n.kind, n.source_id FROM chapters c JOIN novels n ON n.id = c.novel_id
+            "SELECT {CHAPTER_COLS}, COALESCE(n.custom_title, n.title), COALESCE(n.custom_cover, n.cover), n.kind, n.source_id, c.download_path IS NOT NULL
+             FROM chapters c JOIN novels n ON n.id = c.novel_id
              WHERE n.favorite = 1 AND c.date_fetch > 0
              ORDER BY c.date_fetch DESC, c.source_order DESC LIMIT ?1"
         ))?;
         let rows = stmt.query_map([limit], |r| {
-            Ok(UpdateItem { chapter: chapter_from(r, 0)?, novel_title: r.get(13)?, novel_cover: r.get(14)?, kind: r.get(15)?, source_id: r.get(16)? })
+            Ok(UpdateItem {
+                chapter: chapter_from(r, 0)?,
+                novel_title: r.get(CHAPTER_N)?,
+                novel_cover: r.get(CHAPTER_N + 1)?,
+                kind: r.get(CHAPTER_N + 2)?,
+                source_id: r.get(CHAPTER_N + 3)?,
+                downloaded: r.get(CHAPTER_N + 4)?,
+            })
+        })?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    /// Each library title's chapters as (upload, fetch) dates in ms, for release schedules
+    /// (src/schedule.rs). Only `id` when given.
+    pub fn release_dates(&self, id: Option<i64>) -> Result<std::collections::HashMap<i64, Vec<(i64, i64)>>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(
+            "SELECT c.novel_id, c.date_upload, c.date_fetch FROM chapters c JOIN novels n ON n.id = c.novel_id
+             WHERE (?1 IS NULL AND n.favorite = 1) OR n.id = ?1",
+        )?;
+        let mut out: std::collections::HashMap<i64, Vec<(i64, i64)>> = std::collections::HashMap::new();
+        let rows = stmt.query_map([id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?;
+        for row in rows {
+            let (n, up, fetch) = row?;
+            out.entry(n).or_default().push((up, fetch));
+        }
+        Ok(out)
+    }
+
+    /// The home-screen widget's titles: library titles with unread chapters found by updates since
+    /// `since_ms`, the most recently updated first.
+    pub fn widget_entries(&self, since_ms: i64, limit: i64) -> Result<Vec<crate::widget::Entry>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(
+            "SELECT n.id, COALESCE(n.custom_title, n.title), COALESCE(n.custom_cover, n.cover), n.kind, n.source_id
+             FROM chapters c JOIN novels n ON n.id = c.novel_id
+             WHERE n.favorite = 1 AND c.date_fetch > ?1 AND c.read = 0
+             GROUP BY n.id ORDER BY MAX(c.date_fetch) DESC LIMIT ?2",
+        )?;
+        let rows = stmt.query_map(params![since_ms, limit], |r| {
+            Ok(crate::widget::Entry { id: r.get(0)?, title: r.get(1)?, cover: r.get(2)?, kind: r.get(3)?, source_id: r.get(4)? })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -798,7 +1137,101 @@ mod tests {
     use super::*;
 
     fn ch(url: &str) -> ChapterItem {
-        ChapterItem { name: url.into(), url: url.into(), chapter_number: -1.0, date_upload: 0, locked: false, memo: None }
+        ChapterItem { name: url.into(), url: url.into(), chapter_number: -1.0, date_upload: 0, locked: false, memo: None, scanlator: None }
+    }
+
+    #[test]
+    fn listed_page_saves_in_one_go_like_one_by_one() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-listed-{}.db", now_ms()));
+        let db = Db::open(&dir).unwrap();
+        let kept = db.upsert_listed("9", "/b", "Library Title", Some("http://c/b.jpg"), "manga").unwrap();
+        db.set_favorite(kept, true).unwrap();
+        let items = [
+            ListedItem { url: "/a", title: "A", cover: Some("http://c/a.jpg"), memo: Some(r#"{"k":1}"#.into()) },
+            ListedItem { url: "/b", title: "B renamed", cover: Some("http://c/b2.jpg"), memo: None },
+        ];
+        let saved = db.upsert_listed_page("9", "manga", &items).unwrap();
+        assert_eq!(saved.len(), 2);
+        assert!(!saved[0].1);
+        assert_eq!(saved[1], (kept, true));
+        let a = db.novel(saved[0].0).unwrap();
+        assert_eq!((a.title.as_str(), a.cover.as_deref(), a.kind.as_str()), ("A", Some("http://c/a.jpg"), "manga"));
+        assert_eq!(db.novel_memo(saved[0].0).unwrap(), r#"{"k":1}"#);
+        // A library title keeps its stored title and cover.
+        let b = db.novel(kept).unwrap();
+        assert_eq!((b.title.as_str(), b.cover.as_deref()), ("Library Title", Some("http://c/b.jpg")));
+        // Same ids the second time.
+        assert_eq!(db.upsert_listed_page("9", "manga", &items).unwrap(), saved);
+        let _ = std::fs::remove_file(&dir);
+    }
+
+    #[test]
+    fn novel_sources_taken_for_manga_are_refiled() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-refile-{}.db", now_ms()));
+        let db = Db::open(&dir).unwrap();
+        for (source, url) in [("7", "/n"), ("8", "/m")] {
+            let id = db.upsert_listed(source, url, "T", None, "manga").unwrap();
+            db.set_favorite(id, true).unwrap();
+        }
+        assert_eq!(db.mark_novel_sources(["7", "99"].into_iter()).unwrap(), 1);
+        assert_eq!(db.mark_novel_sources(["7", "99"].into_iter()).unwrap(), 0);
+        let mut kinds: Vec<_> = db.library_sources().unwrap().into_iter().map(|(s, k, _)| (s, k)).collect();
+        kinds.sort();
+        assert_eq!(kinds, [("7".to_string(), "novel".to_string()), ("8".to_string(), "manga".to_string())]);
+        drop(db);
+        let _ = std::fs::remove_file(dir);
+    }
+
+    #[test]
+    fn custom_title_and_cover_win_and_reset() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-custom-{}.db", now_ms()));
+        let db = Db::open(&dir).unwrap();
+        let id = db.upsert_listed("9", "/m", "Source Title", Some("http://c/1.jpg"), "manga").unwrap();
+        db.set_novel_custom(id, Some("  My Title "), Some("great so far")).unwrap();
+        db.set_novel_cover(id, Some("kizuna-cover:1.png")).unwrap();
+        let n = db.novel(id).unwrap();
+        assert_eq!(n.title, "My Title");
+        assert_eq!(n.cover.as_deref(), Some("kizuna-cover:1.png"));
+        let c = db.novel_custom(id).unwrap();
+        assert_eq!((c.notes.as_deref(), c.source_title.as_str()), (Some("great so far"), "Source Title"));
+        // A source refresh changes the stored title, not what's shown.
+        db.apply_details(id, &NovelDetails { title: Some("Renamed At Source".into()), ..Default::default() }).unwrap();
+        assert_eq!(db.novel(id).unwrap().title, "My Title");
+        // Blank = back to the source's; reset cover returns the old one for deletion.
+        db.set_novel_custom(id, Some(" "), None).unwrap();
+        assert_eq!(db.set_novel_cover(id, None).unwrap().as_deref(), Some("kizuna-cover:1.png"));
+        let n = db.novel(id).unwrap();
+        assert_eq!((n.title.as_str(), n.cover.as_deref()), ("Renamed At Source", Some("http://c/1.jpg")));
+        drop(db);
+        let _ = std::fs::remove_file(dir);
+    }
+
+    #[test]
+    fn widget_lists_recently_updated_unread_library_titles() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-widget-{}.db", now_ms()));
+        let db = Db::open(&dir).unwrap();
+        let old = db.upsert_listed("9", "/old", "Old", None, "manga").unwrap();
+        let new = db.upsert_listed("9", "/new", "New", Some("http://c/n.jpg"), "manga").unwrap();
+        let read = db.upsert_listed("9", "/read", "All read", None, "manga").unwrap();
+        let browsed = db.upsert_listed("9", "/b", "Not in library", None, "manga").unwrap();
+        for id in [old, new, read, browsed] {
+            db.sync_chapters(id, &[ch(&format!("{id}-1")), ch(&format!("{id}-2"))]).unwrap();
+        }
+        for id in [old, new, read] {
+            db.set_favorite(id, true).unwrap();
+        }
+        let fetched = |id: i64, at: i64| db.conn().execute("UPDATE chapters SET date_fetch = ?2 WHERE novel_id = ?1", params![id, at]).unwrap();
+        fetched(old, 1_000);
+        fetched(new, 5_000);
+        fetched(read, 6_000);
+        fetched(browsed, 7_000);
+        db.conn().execute("UPDATE chapters SET read = 1 WHERE novel_id = ?1", [read]).unwrap();
+        let ids = |since| db.widget_entries(since, 10).unwrap().iter().map(|e| e.id).collect::<Vec<_>>();
+        assert_eq!(ids(0), vec![new, old], "newest first; read and non-library titles left out");
+        assert_eq!(ids(2_000), vec![new], "too old");
+        assert_eq!(db.widget_entries(0, 10).unwrap()[0].cover.as_deref(), Some("http://c/n.jpg"));
+        drop(db);
+        let _ = std::fs::remove_file(dir);
     }
 
     #[test]
@@ -864,6 +1297,46 @@ mod tests {
         assert_eq!((u.days[0].novel, u.days[0].manga, u.days[0].other), (30, 120, 610));
         assert_eq!(u.total, 90 + 760);
         assert_eq!(u.first_day.as_deref(), Some("2026-11-27"));
+        drop(db);
+        let _ = std::fs::remove_file(dir);
+    }
+
+    #[test]
+    fn save_progress_reports_newly_read() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-np-{}.db", now_ms()));
+        let db = Db::open(&dir).unwrap();
+        let id = db.upsert_listed_novel("1", "/n", "N", None).unwrap();
+        db.sync_chapters(id, &[ch("a")]).unwrap();
+        let a = db.chapters(id).unwrap()[0].id;
+        assert!(!db.save_progress(a, 1, 10, false).unwrap(), "progress only");
+        assert!(db.save_progress(a, 9, 100, true).unwrap(), "just finished");
+        assert!(!db.save_progress(a, 3, 30, true).unwrap(), "already read: rereading saves don't count");
+        drop(db);
+        let _ = std::fs::remove_file(dir);
+    }
+
+    #[test]
+    fn append_adds_the_end_of_a_list_only_when_it_fits() {
+        let dir = std::env::temp_dir().join(format!("kizuna-test-append-{}.db", now_ms()));
+        let db = Db::open(&dir).unwrap();
+        let id = db.upsert_listed_novel("1", "/n", "N", None).unwrap();
+        let urls = |db: &Db| db.chapter_urls(id).unwrap().join("");
+        assert_eq!(db.append_chapters(id, 0, &[ch("a")]).unwrap(), None, "nothing to add to");
+        db.sync_chapters(id, &[ch("a"), ch("b"), ch("c")]).unwrap();
+        let b = db.chapters(id).unwrap()[1].id;
+        db.save_progress(b, 5, 40, true).unwrap();
+
+        assert_eq!(db.append_chapters(id, 1, &[ch("b"), ch("c")]).unwrap(), Some(0), "nothing new");
+        assert_eq!(db.append_chapters(id, 1, &[ch("b"), ch("c"), ch("d"), ch("e")]).unwrap(), Some(2));
+        assert_eq!(urls(&db), "abcde");
+        let chapters = db.chapters(id).unwrap();
+        assert!(chapters[1].read && chapters[3].date_fetch > 0 && chapters[0].date_fetch == 0);
+
+        // Shifted by a removed chapter, shorter than what's known, reordered, past the end.
+        for (start, tail) in [(1, vec![ch("c"), ch("d"), ch("e"), ch("f")]), (3, vec![ch("d")]), (3, vec![ch("e"), ch("d")]), (5, vec![ch("f")]), (3, vec![])] {
+            assert_eq!(db.append_chapters(id, start, &tail).unwrap(), None);
+            assert_eq!(urls(&db), "abcde", "left alone");
+        }
         drop(db);
         let _ = std::fs::remove_file(dir);
     }

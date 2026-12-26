@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { isIOS } from "$lib/platform";
+  import { sheetDrag } from "$lib/sheetDrag";
 
   let {
     open = $bindable(false),
@@ -10,8 +12,13 @@
   }: { open: boolean; title: string; children: Snippet; actions?: Snippet; width?: number } = $props();
 
   function onKey(e: KeyboardEvent) {
-    if (open && e.key === "Escape") open = false;
+    if (!open || e.key !== "Escape") return;
+    // A picker opened from this dialog closes by itself first.
+    const all = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+    if (!isIOS && el && all[all.length - 1] !== el) return;
+    open = false;
   }
+  let el = $state<HTMLElement>();
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -20,7 +27,7 @@
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <div class="scrim" onclick={() => (open = false)}>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="dialog" style:width="{width}px" onclick={(e) => e.stopPropagation()} role="dialog" tabindex="-1" aria-modal="true" aria-label={title}>
+    <div class="dialog" bind:this={el} style:width="{width}px" use:sheetDrag={() => (open = false)} onclick={(e) => e.stopPropagation()} role="dialog" tabindex="-1" aria-modal="true" aria-label={title}>
       <h2 class="title-large">{title}</h2>
       <div class="content body-medium">{@render children()}</div>
       {#if actions}<div class="actions">{@render actions()}</div>{/if}
@@ -41,7 +48,7 @@
   .dialog {
     max-width: calc(100vw - 48px);
     max-height: calc(100vh - 48px);
-    max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 48px - var(--safe-top) - var(--safe-bottom));
     display: flex;
     flex-direction: column;
     padding: 24px;
@@ -76,8 +83,8 @@
     .dialog {
       width: auto !important;
       max-width: none;
-      max-height: calc(100dvh - 48px - env(safe-area-inset-top));
-      padding: 12px 24px calc(24px + env(safe-area-inset-bottom));
+      max-height: calc(100dvh - 48px - var(--safe-top));
+      padding: 12px 24px calc(24px + var(--safe-bottom));
       border-radius: var(--radius-xl) var(--radius-xl) 0 0;
       animation: sheet 260ms var(--ease);
     }

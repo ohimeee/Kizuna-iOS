@@ -2,7 +2,7 @@
 // from SideStore (the Kizuna source lists each GitHub release). So at startup Kizuna asks GitHub
 // for the latest iOS release and, when it's newer, shows how to update in SideStore.
 import { getVersion } from "@tauri-apps/api/app";
-import { isMobile } from "./platform";
+import { isIOS } from "./platform";
 
 const REPO = "ohimeee/Kizuna-iOS";
 const CHECKED_KEY = "kizuna.iosUpdate.checkedAt";
@@ -35,7 +35,8 @@ class IosUpdate {
 
   /** Startup check, at most every 12 hours; `force` (More → Check for updates) always asks. */
   async check(force = false): Promise<boolean> {
-    if (!isMobile) return false;
+    // SideStore updates are iOS-only; Android gets its own updater.
+    if (!isIOS) return false;
     const now = Date.now();
     if (!force && now - Number(localStorage.getItem(CHECKED_KEY) ?? 0) < CHECK_EVERY_MS) return false;
     try {

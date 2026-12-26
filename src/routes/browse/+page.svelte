@@ -1,3 +1,8 @@
+<script module lang="ts">
+  // Android: the side used last, so Back from a source (or the Browse tab) doesn't return to Novels.
+  let lastKind: "novels" | "manga" = "novels";
+</script>
+
 <script lang="ts">
   import { onMount } from "svelte";
   import { goto } from "$app/navigation";
@@ -8,13 +13,29 @@
   import { sources } from "$lib/sources.svelte";
   import MangaBrowse from "$lib/components/MangaBrowse.svelte";
   import { page } from "$app/state";
-  import { isMobile } from "$lib/platform";
+  import type { Snapshot } from "./$types";
+  import { hasMihon, isAndroid, isIOS, isMobile } from "$lib/platform";
   import { settings } from "$lib/settings.svelte";
+  import MissingSources from "$lib/components/MissingSources.svelte";
+  import { isPinned, splitPinned, togglePin } from "$lib/pins";
 
   // Novels and manga are separate lists. Desktop's Manga side is the Java engine (Mihon
   // extensions); phones can't run it, so there Manga lists the JS manga sources the same way
   // Novels lists the novel ones.
-  let kind = $state<"novels" | "manga">(page.url.searchParams.get("kind") === "manga" ? "manga" : "novels");
+  let kind = $state<"novels" | "manga">(page.url.searchParams.get("kind") === "manga" ? "manga" : !isIOS ? lastKind : "novels");
+  $effect(() => {
+    lastKind = kind;
+  });
+  // Back: over a ?kind= still in the address from a link followed earlier.
+  export const snapshot: Snapshot<"novels" | "manga"> = {
+    capture: () => kind,
+    restore: (k) => { if (!isIOS) kind = k; },
+  };
+  // A link that names a kind (an "Add repo" deep link) switches to it, also when Browse is open.
+  $effect(() => {
+    const k = page.url.searchParams.get("kind");
+    if (k === "manga" || k === "novels") kind = k;
+  });
   const sourceKind = $derived(kind === "manga" ? "manga" : "novel");
 
   let tab = $state<"sources" | "extensions">("sources");
@@ -99,6 +120,7 @@
     ),
   ));
   const hiddenNsfw = $derived((index ?? []).filter((e) => ofKind(e.kind) && e.nsfw && installedVersion(e.id) === undefined).length);
+  const split = $derived(splitPinned(shownSources, settings.values.pinnedSources));
   const hasSources = $derived(sources.valid.some((s) => ofKind(s.kind)));
   const broken = $derived(sources.installed.filter((s) => s.error));
   const updates = $derived(
@@ -110,43 +132,7 @@
   );
 </script>
 
-{#snippet kindSwitch()}
-  <div class="seg">
-    <button class:on={kind === "novels"} onclick={() => (kind = "novels")} aria-label="Novels"><Icon name="menu_book" size={18} /><span>Novels</span></button>
-    <button class:on={kind === "manga"} onclick={() => (kind = "manga")} aria-label="Manga"><Icon name="auto_stories" size={18} /><span>Manga</span></button>
-  </div>
-{/snippet}
-
-<div class="screen">
-  <header class="top-bar browse-bar">
-    <h1>Browse</h1>
-    {#if !isMobile}{@render kindSwitch()}{/if}
-    <input class="text-field search" placeholder="Search sources" bind:value={filter} />
-  </header>
-
-  {#if kind === "manga" && !isMobile}
-    <MangaBrowse {filter} />
-  {:else}
-  <div class="tabs">
-    <button class:on={tab === "sources"} onclick={() => (tab = "sources")}>Sources</button>
-    <button class:on={tab === "extensions"} onclick={() => (tab = "extensions")}>
-      Extensions
-      {#if updates.length}<span class="badge">{updates.length}</span>{/if}
-    </button>
-    {#if isMobile}{@render kindSwitch()}{/if}
-  </div>
-
-  <div class="scroll">
-    {#if tab === "sources"}
-      {#if sources.loaded && !hasSources}
-        <div class="empty">
-          <div class="face">(・o・;)</div>
-          <div class="body-large">No {kind === "manga" ? "manga" : "novel"} sources installed</div>
-          <button class="btn tonal" onclick={() => (tab = "extensions")}><Icon name="extension" size={18} />Get sources</button>
-        </div>
-      {:else}
-        <ul class="list">
-          {#each shownSources as s (s.id)}
+{#snippet sourceRow(s: (typeof shownSources)[number])}
             <li>
               <a class="row" href="/browse/{s.id}">
                 <SourceIcon url={s.iconUrl} />
@@ -155,6 +141,12 @@
                   <div class="body-small muted">{s.lang.toUpperCase()}</div>
                 </div>
                 <div class="actions">
+                  <button
+                    class="icon-btn pin"
+                    class:on={isPinned(s.id)}
+                    title={isPinned(s.id) ? "Unpin" : "Pin to the top"}
+                    onclick={(e) => { e.preventDefault(); e.stopPropagation(); togglePin(s.id); }}
+                  ><Icon name="keep" size={20} fill={isPinned(s.id)} /></button>
                   <button
                     class="btn text popular"
                     onclick={(e) => { e.preventDefault(); e.stopPropagation(); goto(`/browse/${s.id}?tab=popular`); }}
@@ -168,7 +160,56 @@
                 </div>
               </a>
             </li>
-          {/each}
+{/snippet}
+
+{#snippet kindSwitch()}
+  <div class="seg">
+    <button class:on={kind === "novels"} onclick={() => (kind = "novels")} aria-label="Novels"><Icon name="menu_book" size={18} /><span>Novels</span></button>
+    <button class:on={kind === "manga"} onclick={() => (kind = "manga")} aria-label="Manga"><Icon name="auto_stories" size={18} /><span>Manga</span></button>
+  </div>
+{/snippet}
+
+<div class="screen">
+  <header class="top-bar browse-bar">
+    <h1>Browse</h1>
+    {#if !isMobile}{@render kindSwitch()}{/if}
+    <input class="text-field search" placeholder="Search sources" bind:value={filter} />
+    <button class="icon-btn" title="Search all sources" onclick={() => goto(`/browse/search?kind=${kind}${filter.trim() ? `&q=${encodeURIComponent(filter.trim())}` : ""}`)}>
+      <Icon name="travel_explore" />
+    </button>
+  </header>
+
+  {#if kind === "manga" && hasMihon}
+    <MangaBrowse {filter} switcher={isMobile ? kindSwitch : undefined} />
+  {:else}
+  <div class="tabs">
+    <button class:on={tab === "sources"} onclick={() => (tab = "sources")}>Sources</button>
+    <button class:on={tab === "extensions"} onclick={() => (tab = "extensions")}>
+      Extensions
+      {#if updates.length}<span class="badge">{updates.length}</span>{/if}
+    </button>
+    {#if isMobile}{@render kindSwitch()}{/if}
+  </div>
+
+  <div class="scroll">
+    {#if tab === "sources"}
+      {#if !isIOS && sources.loaded}<MissingSources kind="novel" installed={sources.installed} />{/if}
+      {#if sources.loaded && !hasSources}
+        <div class="empty">
+          <div class="face">(・o・;)</div>
+          <div class="body-large">No {kind === "manga" ? "manga" : "novel"} sources installed</div>
+          <button class="btn tonal" onclick={() => (tab = "extensions")}><Icon name="extension" size={18} />Get sources</button>
+        </div>
+      {:else}
+        {#if split.pinned.length}
+          <h2 class="section label-large">Pinned</h2>
+          <ul class="list">
+            {#each split.pinned as s (s.id)}{@render sourceRow(s)}{/each}
+          </ul>
+          <h2 class="section label-large">All sources</h2>
+        {/if}
+        <ul class="list">
+          {#each split.rest as s (s.id)}{@render sourceRow(s)}{/each}
         </ul>
       {/if}
       {#if broken.length}
@@ -218,7 +259,7 @@
           </li>
         {/each}
       </ul>
-      {#if kind === "novels"}
+      {#if kind === "novels" && !isMobile}
         <p class="body-small muted note">Royal Road and Webnovel are behind a Cloudflare check that the desktop app can't pass yet.</p>
       {/if}
     {/if}
@@ -233,7 +274,8 @@
   .seg { display: flex; border: 1px solid var(--outline); border-radius: 20px; overflow: hidden; margin-right: 8px; }
   .seg button { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: none; background: none; color: var(--on-surface-variant); font-weight: 500; }
   .seg button + button { border-left: 1px solid var(--outline); }
-  .tabs .seg { align-self: center; margin: 0 0 0 auto; }
+  /* :global(.tabs): MangaBrowse renders this switch in its own tab row. */
+  :global(.tabs) .seg { align-self: center; margin: 0 0 0 auto; }
   .seg button.on { background: var(--secondary-container); color: var(--on-secondary-container); }
   .tabs {
     display: flex;
@@ -277,6 +319,8 @@
     flex: 1;
     min-width: 0;
   }
+  .pin { color: var(--on-surface-variant); }
+  .pin.on { color: var(--primary); }
   .actions {
     display: flex;
     flex: none;
@@ -292,11 +336,11 @@
     .tabs { padding: 0 12px 0 8px; align-items: center; }
     .tabs { gap: 0; }
     .tabs > button { padding: 0 10px; gap: 6px; }
-    .tabs .seg button { height: 32px; padding: 0 10px; font-size: 13px; }
-    .tabs .seg :global(.icon) { display: none; }
+    :global(.tabs) .seg button { height: 32px; padding: 0 10px; font-size: 13px; }
+    :global(.tabs) .seg :global(.icon) { display: none; }
   }
   @media (max-width: 360px) {
-    .tabs .seg button span { display: none; }
+    :global(.tabs) .seg button span { display: none; }
   }
   /* Phones: like Android, the row itself opens Popular and only "Latest" stays as a button. */
   @media (max-width: 600px) {

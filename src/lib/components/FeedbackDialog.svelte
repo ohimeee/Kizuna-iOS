@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isMobile } from "$lib/platform";
   // Report a problem / suggest an idea, filled in inside the app. "Send" posts it to the feedback
   // relay (feedback-worker/, a Cloudflare Worker that holds the GitHub token and opens the issue),
   // so no GitHub account is needed and no key ships in the app. If the relay can't be reached,
@@ -26,7 +27,7 @@
 
   const labels = $derived(
     kind === "bug"
-      ? { what: "What happened?", whatHint: "What did you see, and what did you expect instead?", extra: "How can we make it happen?", extraHint: "Which source, novel or chapter? What did you click?" }
+      ? { what: "What happened?", whatHint: "What did you see, and what did you expect instead?", extra: "How can we make it happen?", extraHint: `Which source, novel or chapter? What did you ${isMobile ? "tap" : "click"}?` }
       : { what: "Your idea", whatHint: "A feature, a change, or a site you'd like to read from", extra: "Why would it help?", extraHint: "Optional" },
   );
   const ready = $derived(title.trim().length > 0 && what.trim().length > 0);

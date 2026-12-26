@@ -52,6 +52,10 @@ data class ExtensionInfo(
     val nsfw: Boolean,
     val signatureHash: String?,
     val sources: List<SourceInfo>,
+    /** False: signed by a key the user hasn't trusted, so installed but not loaded. */
+    val trusted: Boolean = true,
+    /** Why it couldn't be loaded (bad file, unsupported lib version, crash in its code). */
+    val error: String? = null,
 )
 
 @Serializable
@@ -65,40 +69,110 @@ data class SourceInfo(
     val pkgName: String,
 )
 
-/** Everything the host has loaded. Each extension lives in `<root>/<pkg>.jar` + `<pkg>.json`. */
+/**
+ * Everything the host has loaded. Each extension lives in `<root>/<pkg>.jar` + `<pkg>.json`.
+ *
+ * Trust works like Mihon's (and Kizuna for Android's): an extension's code only runs if the
+ * SHA-256 of its signing certificate is in the trusted-keys file. Repo JARs are jar-signed with
+ * the same certificate as the APKs, and every entry has to verify against it. Installing from a
+ * repo trusts the file when it's signed with the key the repo publishes (v2 `signingKey`); a
+ * legacy repo (no key) is trusted on a package's first install only, so an update signed by a
+ * different key never runs unasked. Anything else stays installed but unloaded until the user
+ * taps Trust.
+ */
 class ExtensionRegistry(private val root: File) {
     private val json = Json { ignoreUnknownKeys = true }
     private val loaders = ConcurrentHashMap<String, URLClassLoader>()
     val extensions = ConcurrentHashMap<String, ExtensionInfo>()
     val sources = ConcurrentHashMap<Long, Source>()
+    private val trustFile = File(root.parentFile, "trusted_keys.txt")
+    private val trustedKeys: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     init {
         root.mkdirs()
     }
 
-    /** Loads every installed extension. Failures are reported, not fatal. */
+    private fun installed() = root.listFiles { f -> f.extension == "json" }.orEmpty().toList()
+
+    private fun stored(pkg: String): StoredMeta = json.decodeFromString(File(root, "$pkg.json").readText())
+
+    private fun trustKey(key: String) {
+        if (trustedKeys.add(key.lowercase())) trustFile.writeText(trustedKeys.sorted().joinToString("\n", postfix = "\n"))
+    }
+
+    /** The signing key of an installed extension: its JAR's signature, or for an APK converted
+     *  by dex2jar (whose JAR isn't signed) the APK's key, kept at install time. */
+    private fun keyOf(jar: File, stored: StoredMeta): String? = jarSignatureHash(jar) ?: stored.signatureHash
+
+    /** Loads every installed extension. Failures are kept in the list with their reason. */
     fun loadAll(): List<String> {
+        if (trustFile.exists()) {
+            trustedKeys += trustFile.readLines().map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+        } else {
+            // First run with trust checks: what's already installed was installed by the user
+            // before, so it stays working.
+            installed().forEach { meta ->
+                runCatching { keyOf(File(root, meta.nameWithoutExtension + ".jar"), stored(meta.nameWithoutExtension)) }
+                    .getOrNull()?.let { trustedKeys += it.lowercase() }
+            }
+            trustFile.writeText(trustedKeys.sorted().joinToString("\n", postfix = "\n"))
+        }
         val errors = mutableListOf<String>()
-        root.listFiles { f -> f.extension == "json" }?.forEach { meta ->
-            val jar = File(root, meta.nameWithoutExtension + ".jar")
-            runCatching {
-                val stored = json.decodeFromString<StoredMeta>(meta.readText())
-                load(jar, stored)
-            }.onFailure { errors += "${meta.nameWithoutExtension}: ${it.message}" }
+        installed().forEach { meta ->
+            val pkg = meta.nameWithoutExtension
+            runCatching { load(File(root, "$pkg.jar"), stored(pkg)) }.onFailure { e ->
+                extensions[pkg] = failed(pkg, e.message ?: e.toString())
+                errors += "$pkg: ${e.message}"
+            }
         }
         return errors
+    }
+
+    /** Trusts [pkg]'s signing key (so every extension signed with it) and loads what it unlocks. */
+    @Synchronized
+    fun trust(pkg: String) {
+        val key = keyOf(File(root, "$pkg.jar"), stored(pkg)) ?: error("This extension isn't signed, so it can't be trusted")
+        trustKey(key)
+        extensions.values.filter { !it.trusted && it.signatureHash == key }.forEach { ext ->
+            unload(ext.pkgName)
+            runCatching { load(File(root, "${ext.pkgName}.jar"), stored(ext.pkgName)) }
+                .onFailure { extensions[ext.pkgName] = failed(ext.pkgName, it.message ?: it.toString()) }
+        }
+    }
+
+    /** A list entry for an extension that couldn't be loaded. */
+    private fun failed(pkg: String, reason: String): ExtensionInfo {
+        val s = runCatching { stored(pkg) }.getOrNull()
+        return ExtensionInfo(
+            pkgName = pkg,
+            name = s?.label?.removePrefix("Tachiyomi: ") ?: pkg,
+            versionName = s?.versionName ?: "",
+            versionCode = s?.versionCode ?: 0,
+            lang = pkg.split('.').let { if (it.size >= 2) it[it.size - 2] else "" },
+            nsfw = s?.nsfw ?: false,
+            signatureHash = s?.signatureHash,
+            sources = emptyList(),
+            error = reason,
+        )
     }
 
     /**
      * Installs (or updates) an extension from an APK or a prebuilt JAR. v2 repos (Keiyoushi)
      * publish JARs next to the APKs: compiled Java classes plus the manifest, so no dex2jar step.
      * Their minified code also doesn't survive dex2jar, so prefer the JAR when there is one.
-     * The input file is not kept.
+     * The input file is not kept. [repoKey] is the signing key of the repo it came from, if the
+     * repo publishes one.
      */
-    fun install(apk: File): ExtensionInfo {
+    @Synchronized
+    fun install(apk: File, repoKey: String? = null): ExtensionInfo {
         val isJar = apk.extension.equals("jar", ignoreCase = true)
         val m = if (isJar) jarManifest(apk) else apkManifest(apk)
         val pkg = m.pkgName
+        val hash = (if (isJar) jarSignatureHash(apk) else m.signatureHash)?.lowercase()
+        if (hash != null) {
+            val key = repoKey?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+            if (key == hash || (key == null && extensions[pkg] == null)) trustKey(hash)
+        }
         require(EXTENSION_FEATURE in m.features) { "This file is not a Tachiyomi/Mihon extension" }
         val libVersion = m.versionName.substringBeforeLast('.').toDouble()
         require(libVersion in LIB_VERSION_MIN..LIB_VERSION_MAX) {
@@ -112,7 +186,7 @@ class ExtensionRegistry(private val root: File) {
             versionName = m.versionName,
             versionCode = m.versionCode,
             nsfw = nsfw,
-            signatureHash = m.signatureHash,
+            signatureHash = hash,
             classNames = sourceClass.split(";").map { it.trim() }.filter { it.isNotEmpty() }
                 .map { if (it.startsWith(".")) pkg + it else it },
         )
@@ -129,11 +203,15 @@ class ExtensionRegistry(private val root: File) {
         }
         jar.delete()
         check(tmp.renameTo(jar)) { "Couldn't write $jar" }
-        val ext = load(jar, stored)
         File(root, "$pkg.json").writeText(json.encodeToString(StoredMeta.serializer(), stored))
-        return ext
+        return try {
+            load(jar, stored)
+        } catch (e: Throwable) {
+            failed(pkg, e.message ?: e.toString()).also { extensions[pkg] = it }
+        }
     }
 
+    @Synchronized
     fun uninstall(pkg: String) {
         unload(pkg)
         File(root, "$pkg.jar").delete()
@@ -146,6 +224,23 @@ class ExtensionRegistry(private val root: File) {
     }
 
     private fun load(jar: File, stored: StoredMeta): ExtensionInfo {
+        val key = keyOf(jar, stored)?.lowercase()
+        if (key == null || key !in trustedKeys) {
+            // Not trusted: list it, but don't run any of its code.
+            val ext = ExtensionInfo(
+                pkgName = stored.pkgName,
+                name = stored.label.removePrefix("Tachiyomi: "),
+                versionName = stored.versionName,
+                versionCode = stored.versionCode,
+                lang = stored.pkgName.split('.').let { if (it.size >= 2) it[it.size - 2] else "" },
+                nsfw = stored.nsfw,
+                signatureHash = key,
+                sources = emptyList(),
+                trusted = false,
+            )
+            extensions[stored.pkgName] = ext
+            return ext
+        }
         val loader = ChildFirstURLClassLoader(arrayOf<URL>(jar.toURI().toURL()))
         val loaded = stored.classNames.flatMap { className ->
             when (val instance = Class.forName(className, false, loader).getDeclaredConstructor().newInstance()) {
@@ -174,7 +269,7 @@ class ExtensionRegistry(private val root: File) {
             versionCode = stored.versionCode,
             lang = if (langs.size == 1) langs.first() else "all",
             nsfw = stored.nsfw,
-            signatureHash = stored.signatureHash,
+            signatureHash = key,
             sources = infos,
         )
         extensions[stored.pkgName] = ext
@@ -266,6 +361,31 @@ private fun packageInfo(apk: File): PackageInfo =
 
 private fun signatureHash(info: PackageInfo): String? =
     info.signatures?.firstOrNull()?.let { Hash.sha256(it.toByteArray()) }
+
+/**
+ * SHA-256 of the certificate a jar-signed JAR is signed with (repo JARs are signed with the same
+ * certificate as the APKs), or null when it isn't signed, isn't fully signed, has more than one
+ * signer, or an entry doesn't match its signature. Every entry is read: the JDK only checks an
+ * entry's digest once its bytes have been read.
+ */
+fun jarSignatureHash(jar: File): String? = runCatching {
+    java.util.jar.JarFile(jar, true).use { jf ->
+        var key: String? = null
+        for (entry in jf.entries()) {
+            if (entry.isDirectory) continue
+            val name = entry.name.uppercase()
+            // The signature files themselves (and the manifest's own entry) carry no signature.
+            if (name.startsWith("META-INF/") && !name.substring(9).contains('/')) continue
+            jf.getInputStream(entry).use { it.readAllBytes() } // throws SecurityException on a mismatch
+            val signers = entry.codeSigners ?: return@use null
+            if (signers.size != 1) return@use null
+            val cert = signers[0].signerCertPath.certificates.firstOrNull() ?: return@use null
+            val h = Hash.sha256(cert.encoded).lowercase()
+            if (key == null) key = h else if (key != h) return@use null
+        }
+        key
+    }
+}.getOrNull()
 
 private fun dex2jar(apk: File, jar: File) {
     val reader = MultiDexFileReader.open(apk.readBytes())

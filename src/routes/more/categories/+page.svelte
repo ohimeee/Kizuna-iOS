@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { goBack } from "$lib/androidBack";
   import { onMount } from "svelte";
   import { api, type Category } from "$lib/api";
   import Dialog from "$lib/components/Dialog.svelte";
   import Icon from "$lib/components/Icon.svelte";
+  import Select from "$lib/components/Select.svelte";
+  import { settings } from "$lib/settings.svelte";
 
   let categories = $state<Category[]>([]);
   let dialog = $state(false);
@@ -46,11 +49,18 @@
 
 <div class="screen">
   <header class="top-bar">
-    <a class="icon-btn" href="/more" title="Back"><Icon name="arrow_back" /></a>
+    <button class="icon-btn" title="Back" onclick={goBack}><Icon name="arrow_back" /></button>
     <h1>Edit categories</h1>
     <button class="btn" onclick={openNew}><Icon name="add" size={18} />Add</button>
   </header>
   <div class="scroll">
+    {#if categories.length}
+      <div class="default-row">
+        <Select variant="row" icon="label" title="Default category" description="Where titles go when you add them to the library"
+          value={settings.values.defaultCategory} onchange={(v) => settings.set("defaultCategory", v)}
+          options={[[-2, "Always ask"], [-1, "Default (none)"], ...categories.map((c) => [c.id, c.name] as const)]} />
+      </div>
+    {/if}
     {#if categories.length === 0}
       <div class="empty"><div class="body-large">No categories yet</div><div class="body-small">Categories become tabs in your library.</div></div>
     {/if}
@@ -91,4 +101,5 @@
   li { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; border-radius: var(--radius-m); background: var(--surface-container-low); margin-bottom: 8px; }
   .name { flex: 1; margin-left: 8px; }
   .full { width: 100%; }
+  .default-row { padding: 8px 16px 4px; }
 </style>

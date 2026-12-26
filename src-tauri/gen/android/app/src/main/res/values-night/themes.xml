@@ -1,0 +1,18 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Launch theme: the system splash uses the same pink and 絆 mark as the web splash in
+         app.html, and MainActivity keeps it up until the page has drawn, so launch is one
+         continuous screen (it went: Tauri logo on white -> lavender -> pink -> splash twice). -->
+    <style name="Theme.kizuna_splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/kizuna_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_kizuna_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.kizuna_desktop</item>
+    </style>
+
+    <!-- App theme once running. The window behind the WebView stays splash pink. -->
+    <style name="Theme.kizuna_desktop" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/kizuna_splash</item>
+        <!-- Dark bar icons on the light theme (the page fills in under the bars). -->
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

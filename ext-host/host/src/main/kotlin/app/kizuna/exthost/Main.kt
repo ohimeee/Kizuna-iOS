@@ -205,7 +205,13 @@ private suspend fun handle(reg: ExtensionRegistry, method: String, p: JsonObject
     when (method) {
         "ping" -> JsonPrimitive("pong")
         "extensions" -> json.encodeToJsonElement(reg.extensions.values.sortedBy { it.name })
-        "install" -> json.encodeToJsonElement(reg.install(File(p.str("apk"))))
+        "install" -> json.encodeToJsonElement(
+            reg.install(File(p.str("apk")), (p["signingKey"] as? JsonPrimitive)?.takeIf { it.isString }?.content),
+        )
+        "trust" -> {
+            reg.trust(p.str("pkg"))
+            json.encodeToJsonElement(reg.extensions.values.sortedBy { it.name })
+        }
         "uninstall" -> { reg.uninstall(p.str("pkg")); JsonNull }
         "popular" -> json.encodeToJsonElement(reg.sources.of(p).getPopularManga(p["page"]!!.jsonPrimitive.int).toDto())
         "latest" -> json.encodeToJsonElement(reg.sources.of(p).getLatestUpdates(p["page"]!!.jsonPrimitive.int).toDto())
@@ -222,6 +228,11 @@ private suspend fun handle(reg: ExtensionRegistry, method: String, p: JsonObject
             val update = reg.sources.of(p).getMangaUpdate(mangaOf(p), emptyList(), fetchDetails = false, fetchChapters = true)
             json.encodeToJsonElement(update.chapters.map { it.toDto() })
         }
+        "clearCookies" -> {
+            // More > Clear cookies (engine 2): the extensions' cookie store.
+            Injekt.get<NetworkHelper>().cookieStore.removeAll()
+            JsonNull
+        }
         "pages" -> {
             val source = reg.sources.of(p)
             val chapter = SChapter.create().apply { url = p.str("url"); name = ""; memo = p.memo() }
@@ -229,6 +240,15 @@ private suspend fun handle(reg: ExtensionRegistry, method: String, p: JsonObject
                 PageDto(page.index, page.url, page.imageUrl)
             }
             json.encodeToJsonElement(pages)
+        }
+        "webUrl" -> {
+            // A title's or chapter's page on the site: `url` can be an ID only the extension understands.
+            val source = reg.sources.of(p) as? HttpSource ?: error("This source has no website")
+            val chapter = (p["chapter"] as? JsonPrimitive)?.content == "true"
+            JsonPrimitive(
+                if (chapter) source.getChapterUrl(SChapter.create().apply { url = p.str("url"); name = p.str("title"); memo = p.memo() })
+                else source.getMangaUrl(mangaOf(p)),
+            )
         }
         "imageUrl" -> {
             // For pages whose image URL is resolved lazily from the page URL.
@@ -241,8 +261,10 @@ private suspend fun handle(reg: ExtensionRegistry, method: String, p: JsonObject
             val source = reg.sources.of(p)
             val outFile = File(p.str("out"))
             outFile.parentFile?.mkdirs()
+            // A reader page's own URL comes along: some sources build the request from both (MangaDex).
+            val pageUrl = (p["pageUrl"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
             val response = if (source is HttpSource) {
-                source.getImage(Page(0, imageUrl = p.str("url")))
+                source.getImage(Page(0, pageUrl, imageUrl = p.str("url")))
             } else {
                 Injekt.get<NetworkHelper>().client.newCall(okhttp3.Request.Builder().url(p.str("url")).build()).execute()
             }

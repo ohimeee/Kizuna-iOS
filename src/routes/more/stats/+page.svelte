@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goBack } from "$lib/androidBack";
   // Statistics: library numbers, screen time, the reading-activity calendar and top lists.
   import { onMount } from "svelte";
   import Icon from "$lib/components/Icon.svelte";
@@ -50,7 +51,7 @@
 
 <div class="screen">
   <header class="top-bar">
-    <a class="icon-btn" href="/more" title="Back"><Icon name="arrow_back" /></a>
+    <button class="icon-btn" title="Back" onclick={goBack}><Icon name="arrow_back" /></button>
     <h1>Statistics</h1>
   </header>
 

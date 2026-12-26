@@ -21,6 +21,8 @@ fn main() -> anyhow::Result<()> {
     let entry = list.iter().find(|e| e.name.to_lowercase().contains(&wanted)).expect("no such extension");
     println!("install {} {} via {}", entry.name, entry.version, if entry.jar_url.is_some() { "jar" } else { "apk" });
     let ext = manga::install(&host, entry, &work.join("tmp"))?;
+    println!("trusted: {} (key {:?}, repo key {:?})", ext.trusted, ext.signature_hash, entry.signing_key);
+    anyhow::ensure!(ext.trusted, "an extension signed with its repo's key should be trusted on install");
     let source = &ext.sources[0].id;
 
     let popular = manga::browse(&host, source, "popular", 1, "")?;
@@ -32,6 +34,7 @@ fn main() -> anyhow::Result<()> {
     }
 
     let d = manga::details(&host, source, &m.url, &m.title, &db.novel_memo(id)?)?;
+    println!("web page: {}", manga::web_url(&host, source, &m.url, &m.title, &m.memo.to_string(), false)?);
     println!("details: author={:?} status={} genres={} memo={}", d.author, d.status, d.genre.len(), d.memo);
     if let Some(memo) = manga::memo_text(&d.memo) {
         db.set_novel_memo(id, &memo)?;
@@ -48,6 +51,7 @@ fn main() -> anyhow::Result<()> {
             date_upload: c.date_upload,
             locked: false,
             memo: manga::memo_text(&c.memo),
+            scanlator: c.scanlator.clone(),
         })
         .collect();
     db.sync_chapters(id, &items)?;
@@ -61,7 +65,7 @@ fn main() -> anyhow::Result<()> {
         None => manga::image_url(&host, source, &p.url)?,
     };
     let out = work.join("page0");
-    let img = manga::image(&host, source, &image, &out)?;
+    let img = manga::image(&host, source, &image, Some(p.url.as_str()).filter(|u| !u.is_empty()), &out)?;
     println!("image: {} bytes, {:?} -> {}", std::fs::metadata(&img.path)?.len(), img.content_type, img.path);
     host.stop();
     Ok(())

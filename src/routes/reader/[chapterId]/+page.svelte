@@ -1,5 +1,8 @@
 <script lang="ts">
-  import { isIOS, isMobile } from "$lib/platform";
+  import PullHint from "$lib/reader/PullHint.svelte";
+  import { allowPageZoom, pageZoomed, resetPageZoom } from "$lib/reader/pageZoom";
+  import { pullCommits, pullDistance } from "$lib/reader/chapterPull";
+  import { isAndroid, isIOS, isMobile } from "$lib/platform";
   import * as haptics from "$lib/haptics";
   // The novel reader. Behaviour follows the Android reader's regression log
   // (Kizuna/docs/novel-reader-ui-notes.md); desktop-specific choices are noted inline.
@@ -7,14 +10,22 @@
   import { page } from "$app/state";
   import { afterNavigate, goto } from "$app/navigation";
   import { api, errorText, type Chapter } from "$lib/api";
+  import { aheadToDownload, missingBetween, neighbour } from "$lib/reader/chapterNav";
+  import { downloads } from "$lib/downloads.svelte";
+  import { hiddenByPrefs, prefsFor } from "$lib/chapterPrefs";
   import Icon from "$lib/components/Icon.svelte";
   import ChapterListPanel from "$lib/reader/ChapterListPanel.svelte";
   import ReaderSettingsPanel from "$lib/reader/ReaderSettingsPanel.svelte";
+  import { deleteWhenLeft, keepScreenOn, volumeKeys } from "$lib/reader/device";
+  import { customFontCss, customFontFile, fontReady } from "$lib/reader/customFonts.svelte";
   import { progressPercent, splitNovelParagraphs, withChapterTitle } from "$lib/reader/paragraphs";
-  import { paragraphHtml, paragraphText } from "$lib/reader/richtext";
-  import { READER_THEMES, settings } from "$lib/settings.svelte";
+  import { chapterText, prefetchChapterText } from "$lib/reader/chapterText";
+  import { paragraphHtml, paragraphText, type TextHighlight } from "$lib/reader/richtext";
+  import { findMatches, isSearchable, MAX_SEARCH_MATCHES, MIN_SEARCH_LENGTH, SEARCH_DEBOUNCE_MS } from "$lib/reader/search";
+  import { readerColours, settings } from "$lib/settings.svelte";
   import { formatTime } from "$lib/format";
   import { openUrl } from "@tauri-apps/plugin-opener";
+  import { openWebView } from "$lib/webPage";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, tick, untrack } from "svelte";
 
@@ -42,31 +53,58 @@
   let showControls = $state(false);
   let showChapterList = $state(false);
   let showSettings = $state(false);
+  // In-chapter search (the old Android reader's find bar): replaces the top bar while open.
+  let searchOpen = $state(false);
+  let searchQuery = $state("");
+  let searchTerm = $state(""); // debounced, and only once it's searchable
+  let currentMatch = $state(0);
+  let searchInput: HTMLInputElement | undefined = $state();
 
   let scroller: HTMLElement | undefined = $state();
   let firstVisible = $state(0);
   let atEnd = $state(false);
   let autoScrollPaused = $state(false);
+  // No space bar on a phone: there a tap brings the bars up and pauses, and the next one resumes.
+  const autoScrollHeld = $derived(autoScrollPaused || (isAndroid && showControls));
   let pull = $state(0);
 
   const index = $derived(chapters.findIndex((c) => c.id === chapterId));
-  const prev = $derived(index > 0 ? chapters[index - 1] : null);
-  const next = $derived(index >= 0 && index < chapters.length - 1 ? chapters[index + 1] : null);
+  let downloadedIds = $state<Set<number>>(new Set());
+  /** Download ahead while reading (library titles only): queue the next few unread chapters. */
+  let favorite = false;
+  function downloadAhead(id: number) {
+    const n = settings.values.downloadAhead;
+    if (!favorite || !n) return;
+    const ids = aheadToDownload(chapters, id, n, (x) => downloadedIds.has(x) || !!downloads.status[x]);
+    if (ids.length) api.downloadsEnqueue(ids).then(() => downloads.refresh()).catch(() => {});
+  }
+
+  const skipRules = $derived({ skipRead: s.readerSkipRead, skipFiltered: s.readerSkipFiltered, skipDuplicates: s.readerSkipDuplicates });
+  const isHidden = $derived.by(() => {
+    const p = prefsFor(s.chapterPrefsBySeries, s.chapterPrefsDefault, chapter?.novelId ?? 0);
+    return (c: Chapter) => hiddenByPrefs(c, p, downloadedIds);
+  });
+  const prev = $derived(index >= 0 ? neighbour(chapters, chapterId, -1, skipRules, isHidden) : null);
+  const next = $derived(index >= 0 ? neighbour(chapters, chapterId, 1, skipRules, isHidden) : null);
+  const missing = $derived(chapter && next ? missingBetween(chapter, next) : 0);
   const percent = $derived(progressPercent(firstVisible, paragraphs.length, atEnd));
 
   // ---- theme ------------------------------------------------------------------------------
-  const pageColors = $derived(
-    s.readerTheme === "follow" ? { bg: "var(--background)", fg: "var(--on-background)" } : READER_THEMES[s.readerTheme],
-  );
+  const pageColors = $derived(readerColours(s));
+  const customFont = $derived(customFontFile(s.fontFamily));
   const fontCss = $derived(
-    ({
+    customFont ? customFontCss(customFont) : ({
       original: "var(--font-ui)",
       serif: "Georgia, 'Times New Roman', serif",
       sans: "Arial, 'Segoe UI', sans-serif",
       mono: "Consolas, 'Cascadia Mono', monospace",
       lora: "Lora, Georgia, serif",
       nunito: "Nunito, 'Segoe UI', sans-serif",
-    })[s.fontFamily],
+      literata: "Literata, Georgia, serif",
+      bitter: "Bitter, Georgia, serif",
+      atkinson: "'Atkinson Hyperlegible', 'Segoe UI', sans-serif",
+      dyslexic: "OpenDyslexic, 'Segoe UI', sans-serif",
+    } as Record<string, string>)[s.fontFamily],
   );
   const paragraphSpacing = $derived(s.removeExtraSpacing ? 4 : 16);
 
@@ -82,6 +120,12 @@
     loading = true;
     error = null;
     showChapterList = false;
+    closeSearch();
+    // Android and desktop: the site request starts now, side by side with the lookups below, instead of
+    // after them (the novel lookup reads the whole chapter list). A chapter fetched ahead is
+    // already here.
+    const early = !isIOS ? chapterText(id) : null;
+    early?.catch(() => {}); // handled where it's awaited; this only silences an early rejection
     try {
       const ch = await api.chapterGet(id);
       if (gen !== loadGen) return;
@@ -90,12 +134,17 @@
         const view = await api.novelGet(ch.novelId);
         if (gen !== loadGen) return;
         chapters = view.chapters;
+        downloadedIds = new Set(view.downloaded ?? []);
         novelTitle = view.novel.title;
+        favorite = view.novel.favorite;
       }
-      const text = await api.chapterContent(id);
+      const font = fontReady(s.fontFamily); // before the text shows, or it would shift under the saved position
+      const text = await (early ?? api.chapterContent(id));
+      await font;
       if (gen !== loadGen) return;
       paragraphs = withChapterTitle(ch.name, splitNovelParagraphs(text));
       loading = false;
+      downloadAhead(ch.id);
       await tick();
       restorePosition(ch);
     } catch (e) {
@@ -129,7 +178,19 @@
       if (el.offsetTop + el.offsetHeight > top + 1) { found = mid; hi = mid - 1; } else lo = mid + 1;
     }
     firstVisible = Math.max(0, found);
+    prefetchNextAtHalf();
     scheduleSave();
+  }
+
+  // Android and desktop: halfway through a chapter, fetch the next one's text so moving on is instant. Not
+  // earlier: a chapter that's only peeked at (hopping through chapters) shouldn't cost the site a
+  // second request. A short chapter that fits the screen counts as read to the end.
+  let prefetchedFrom = -1;
+  function prefetchNextAtHalf() {
+    if (isIOS || !chapter || loading || error || !next || prefetchedFrom === chapter.id) return;
+    if (progressPercent(firstVisible, paragraphs.length, atEnd) < 50) return;
+    prefetchedFrom = chapter.id;
+    prefetchChapterText(next.id);
   }
 
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -205,7 +266,8 @@
   // Desktop stand-in for the pull-down-past-the-top gesture: keep scrolling up at the top.
   let pullReset: ReturnType<typeof setTimeout> | undefined;
   function onWheel(e: WheelEvent) {
-    if (!scroller || !prev || e.deltaY >= 0 || scroller.scrollTop > 0) {
+    // While a chapter loads the page is empty and always at the top: no pull to the previous one.
+    if (!scroller || !prev || loading || e.deltaY >= 0 || scroller.scrollTop > 0) {
       if (pull) pull = 0;
       return;
     }
@@ -219,33 +281,86 @@
     pullReset = setTimeout(() => (pull = 0), 700);
   }
 
-  // Touch version (Android's pull-down-past-the-top): a drag that starts at the top of the
-  // chapter fills the same meter; iOS's own bounce is the rubber band. Only finger movement
-  // counts, so momentum from a fling can't trigger it, and reaching the end is the confirmation.
-  const TOUCH_PULL_PX = 140;
-  let touchStartY: number | null = null;
-  function onTouchStart(e: TouchEvent) {
-    touchStartY = prev && scroller && scroller.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+  // Touch: pull past the top for the previous chapter or past the bottom for the next, with the
+  // same feel as the manga reader (chapterPull.ts): the page follows the finger with two-phase
+  // resistance, a hint names the chapter, and reaching the limit switches straight away. The pull
+  // starts where the drag reaches the edge, so only a finger on the screen counts, never a fling.
+  let touchPull = $state<{ dir: 1 | -1; px: number } | null>(null);
+  let tp: { lastY: number; base: number | null; dir: 1 | -1 } | null = null;
+  const atTop = (el: HTMLElement) => el.scrollTop <= 0;
+  const atBottom = (el: HTMLElement) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+  function followPull(px: number, animate: boolean) {
+    if (!scroller) return;
+    scroller.style.transition = animate ? "transform 180ms ease-out" : "none";
+    scroller.style.transform = px ? `translateY(${px}px)` : "";
   }
-  function onTouchMove(e: TouchEvent) {
-    if (touchStartY === null) return;
-    const dy = e.touches[0].clientY - touchStartY;
-    if (dy <= 0) {
-      pull = 0;
+  function onPullStart(e: TouchEvent) {
+    tp = e.touches.length === 1 ? { lastY: e.touches[0].clientY, base: null, dir: 1 } : null;
+  }
+  function onPullMove(e: TouchEvent) {
+    // While a chapter loads the page is empty, so it's at the top and the bottom at once and any
+    // drag would count as a full pull (and the next-chapter pull marks the unread one as read).
+    // No pull, no hint and no overscroll stretch until the chapter is on screen.
+    if (isAndroid && loading) {
+      if (e.cancelable) e.preventDefault();
+      onPullEnd();
       return;
     }
-    pull = Math.min(PULL_PREVIOUS_THRESHOLD, (dy / TOUCH_PULL_PX) * PULL_PREVIOUS_THRESHOLD);
-    if (pull >= PULL_PREVIOUS_THRESHOLD) {
-      touchStartY = null;
-      pull = 0;
+    if (!tp || !scroller || e.touches.length !== 1 || searchOpen) return;
+    const y = e.touches[0].clientY;
+    const step = y - tp.lastY;
+    tp.lastY = y;
+    if (tp.base === null) {
+      // Moving on past an edge: the pull starts here.
+      if (step > 0 && atTop(scroller)) tp = { lastY: y, base: y - step, dir: -1 };
+      else if (step < 0 && atBottom(scroller)) tp = { lastY: y, base: y - step, dir: 1 };
+      else return;
+    }
+    const travel = tp.dir < 0 ? y - tp.base! : tp.base! - y;
+    if (travel <= 0) {
+      // Dragged back inside: an ordinary scroll again.
+      tp.base = null;
+      touchPull = null;
+      followPull(0, false);
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    const target = tp.dir > 0 ? next : prev;
+    const px = pullDistance(travel, !!target);
+    touchPull = { dir: tp.dir, px };
+    followPull(tp.dir < 0 ? px : -px, false);
+    if (pullCommits(px, !!target)) {
+      const dir = tp.dir;
+      tp = null;
+      touchPull = null;
+      followPull(0, false);
       haptics.impact("medium");
-      goChapter(prev);
+      if (dir > 0) finishAndNext();
+      else goChapter(prev);
     }
   }
-  function onTouchEnd() {
-    touchStartY = null;
-    pull = 0;
+  function onPullEnd() {
+    tp = null;
+    if (touchPull) {
+      touchPull = null;
+      followPull(0, true);
+    }
   }
+  // Not passive: a pull that starts at the edge must stop the native scroll and overscroll glow.
+  $effect(() => {
+    const el = scroller;
+    if (!el) return;
+    el.addEventListener("touchstart", onPullStart, { passive: true });
+    el.addEventListener("touchmove", onPullMove, { passive: false });
+    el.addEventListener("touchend", onPullEnd);
+    el.addEventListener("touchcancel", onPullEnd);
+    return () => {
+      el.removeEventListener("touchstart", onPullStart);
+      el.removeEventListener("touchmove", onPullMove);
+      el.removeEventListener("touchend", onPullEnd);
+      el.removeEventListener("touchcancel", onPullEnd);
+    };
+  });
 
   // ---- seekbar ----------------------------------------------------------------------------
   function seekTo(v: number) {
@@ -280,7 +395,7 @@
 
   // ---- auto-scroll (per frame, clamped delta; paused by user input) ----------------------
   $effect(() => {
-    if (!s.autoScroll || loading || autoScrollPaused || showChapterList || showSettings) return;
+    if (!s.autoScroll || loading || autoScrollHeld || showChapterList || showSettings) return;
     let last = performance.now();
     let carry = 0;
     let raf = requestAnimationFrame(function frame(now) {
@@ -314,23 +429,27 @@
     };
   });
 
-  // ---- keep screen on ---------------------------------------------------------------------
-  onMount(() => {
-    let lock: { release: () => Promise<void> } | null = null;
-    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
-    nav.wakeLock?.request("screen").then((l) => (lock = l)).catch(() => {});
-    return () => { lock?.release(); };
+  // ---- keep screen on, volume keys ----------------------------------------------------------
+  onMount(keepScreenOn);
+  // Pinch zoom is off in the rest of the app; on here while the reader is open.
+  onMount(allowPageZoom);
+  // Runs its cleanup for the chapter being left: on a chapter change and when the reader closes.
+  $effect(() => deleteWhenLeft(chapterId, s.deleteAfterRead));
+  // Android: a volume key scrolls a screen, like Page Down / Page Up.
+  $effect(() => {
+    if (!s.volumeKeys) return;
+    return volumeKeys((d) => scroller?.scrollBy({ top: d * scroller.clientHeight * 0.9, behavior: "smooth" }), s.volumeKeysInverted);
   });
 
-  // ---- iOS status bar ---------------------------------------------------------------------
+  // ---- phone status bar -------------------------------------------------------------------
   // Like Android: the status bar hides with the reader's own bars and comes back with them.
   $effect(() => {
-    if (!isIOS) return;
+    if (!isMobile) return;
     const hidden = !showControls;
     untrack(() => api.statusBarSetHidden(hidden).catch(() => {}));
   });
   onMount(() => () => {
-    if (isIOS) api.statusBarSetHidden(false).catch(() => {});
+    if (isMobile) api.statusBarSetHidden(false).catch(() => {});
   });
 
   // ---- fullscreen -------------------------------------------------------------------------
@@ -340,9 +459,86 @@
   });
   onMount(() => () => { if (settings.values.fullscreen) getCurrentWindow().setFullscreen(false).catch(() => {}); });
 
+  // ---- search in chapter ------------------------------------------------------------------
+  $effect(() => {
+    const q = searchQuery.trim();
+    const t = setTimeout(() => {
+      searchTerm = isSearchable(q) ? q : "";
+      currentMatch = 0;
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  });
+  // Rendered text, only worked out once search is used (most sessions never open it).
+  const plainParagraphs = $derived(searchOpen ? paragraphs.map(paragraphText) : []);
+  const matches = $derived(searchTerm ? findMatches(plainParagraphs, searchTerm) : []);
+  const activeMatch = $derived(matches[currentMatch] ?? null);
+  const highlightsByParagraph = $derived.by(() => {
+    const map = new Map<number, TextHighlight[]>();
+    for (const m of matches) {
+      let list = map.get(m.paragraph);
+      if (!list) map.set(m.paragraph, (list = []));
+      list.push({ start: m.offset, end: m.offset + m.length, active: m === activeMatch });
+    }
+    return map;
+  });
+  const showMinLengthHint = $derived(searchQuery.trim().length > 0 && !isSearchable(searchQuery.trim()));
+
+  // Bring the current hit into view, a little below the search bar so it isn't hidden under it.
+  $effect(() => {
+    if (!activeMatch) return;
+    void activeMatch;
+    untrack(() => tick().then(() => {
+      const el = scroller?.querySelector<HTMLElement>("mark.hit.active");
+      if (!el || !scroller) return;
+      const box = scroller.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const topLimit = box.top + 120;
+      const bottomLimit = box.bottom - 120;
+      if (r.top < topLimit || r.bottom > bottomLimit) scroller.scrollTop += r.top - box.top - box.height / 3;
+    }));
+  });
+
+  async function openSearch() {
+    searchOpen = true;
+    showControls = false;
+    await tick();
+    searchInput?.focus();
+    searchInput?.select();
+  }
+  function closeSearch() {
+    searchOpen = false;
+    searchQuery = "";
+    searchTerm = "";
+    currentMatch = 0;
+  }
+  function stepMatch(d: number) {
+    if (!matches.length) return;
+    currentMatch = (currentMatch + d + matches.length) % matches.length;
+  }
+  function onSearchKey(e: KeyboardEvent) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      // Enter steps through hits on desktop; the phone keyboard's search key just hides it.
+      if (isMobile) searchInput?.blur();
+      else stepMatch(e.shiftKey ? -1 : 1);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSearch();
+    } else if (e.key === "F3") {
+      e.preventDefault();
+      stepMatch(e.shiftKey ? -1 : 1);
+    }
+  }
+
   // ---- keyboard ---------------------------------------------------------------------------
   function onKey(e: KeyboardEvent) {
     const t = e.target as HTMLInputElement;
+    if ((e.ctrlKey || e.metaKey) && (e.key === "f" || e.key === "F")) {
+      e.preventDefault();
+      openSearch();
+      return;
+    }
     if (t.tagName === "INPUT" && t.type !== "range") return;
     if (t.tagName === "INPUT" && e.key.startsWith("Arrow")) return; // a focused slider owns its arrow keys
     if (!scroller) return;
@@ -365,9 +561,12 @@
       case "c": case "C": showChapterList = !showChapterList; break;
       case "s": case "S": showSettings = !showSettings; break;
       case "b": case "B": toggleBookmark(); break;
+      case "/": openSearch(); break;
+      case "F3": if (searchOpen) stepMatch(e.shiftKey ? -1 : 1); else openSearch(); break;
       case "F11": settings.set("fullscreen", !s.fullscreen); break;
       case "Escape":
-        if (showChapterList) showChapterList = false;
+        if (searchOpen) closeSearch();
+        else if (showChapterList) showChapterList = false;
         else if (showSettings) showSettings = false;
         else if (s.fullscreen) settings.set("fullscreen", false);
         else back();
@@ -377,16 +576,38 @@
     e.preventDefault();
   }
 
+  // While the page is pinch-zoomed, a double tap goes back to normal size; a single tap then waits
+  // DOUBLE_TAP_MS to see whether a second one follows before it toggles the chrome.
+  const DOUBLE_TAP_MS = 300;
+  let tapTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastTap = { t: 0, x: 0, y: 0 };
+
   function onPageClick(e: MouseEvent) {
     // Selecting text shouldn't toggle the chrome.
     if (window.getSelection()?.toString()) return;
     if ((e.target as HTMLElement).closest("button, a")) return;
-    showControls = !showControls;
+    if (!pageZoomed()) {
+      showControls = !showControls;
+      return;
+    }
+    const near = Math.hypot(e.screenX - lastTap.x, e.screenY - lastTap.y) < 40;
+    if (tapTimer && near && e.timeStamp - lastTap.t < DOUBLE_TAP_MS) {
+      clearTimeout(tapTimer);
+      tapTimer = undefined;
+      resetPageZoom();
+      return;
+    }
+    lastTap = { t: e.timeStamp, x: e.screenX, y: e.screenY };
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => {
+      tapTimer = undefined;
+      showControls = !showControls;
+    }, DOUBLE_TAP_MS);
   }
 
   const titleIsHeading = $derived(paragraphs.length > 0 && paragraphText(paragraphs[0]).length <= CHAPTER_TITLE_MAX_LENGTH);
-  const rendered = $derived(paragraphs.map((p) => paragraphHtml(p, s.bionicReading)));
-  const chromeVisible = $derived(showControls && !showChapterList);
+  const rendered = $derived(paragraphs.map((p, i) => paragraphHtml(p, s.bionicReading, highlightsByParagraph.get(i))));
+  const chromeVisible = $derived(showControls && !showChapterList && !searchOpen);
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -398,14 +619,11 @@
   style:--reader-font={fontCss}
 >
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-  <div class="page" bind:this={scroller} onscroll={onScroll} onwheel={onWheel} onclick={onPageClick} ontouchstart={onTouchStart} ontouchmove={onTouchMove} ontouchend={onTouchEnd} ontouchcancel={onTouchEnd}>
+  <div class="page" bind:this={scroller} onscroll={onScroll} onwheel={onWheel} onclick={onPageClick}>
     {#if pull > 0}
+      <!-- desktop: the mouse wheel's stand-in for the pull -->
       <div class="pull-hint" style:opacity={Math.min(1, pull / 120)}>
-        {#if isMobile}
-          {pull > PULL_PREVIOUS_THRESHOLD * 0.6 ? "Keep pulling for previous chapter" : "Pull down for previous chapter"}
-        {:else}
-          {pull > PULL_PREVIOUS_THRESHOLD * 0.6 ? "Keep scrolling for previous chapter" : "Scroll up for previous chapter"}
-        {/if}
+        {pull > PULL_PREVIOUS_THRESHOLD * 0.6 ? "Keep scrolling for previous chapter" : "Scroll up for previous chapter"}
       </div>
     {/if}
 
@@ -420,7 +638,7 @@
     {:else}
       <article
         style:max-width="{s.columnWidth + s.contentPadding * 2}px"
-        style:padding="calc({CHAPTER_TOP_PADDING}px + env(safe-area-inset-top)) {s.contentPadding}px calc({s.showBatteryAndTime ? 48 : 24}px + env(safe-area-inset-bottom))"
+        style:padding="calc({CHAPTER_TOP_PADDING}px + var(--safe-top)) {s.contentPadding}px calc({s.showBatteryAndTime ? 48 : 24}px + var(--safe-bottom))"
         style:font-size="{s.fontSize}px"
         style:line-height={s.lineSpacing}
         style:text-align={s.textAlign}
@@ -441,7 +659,8 @@
         <div class="end">
           <div class="body-medium finished">Finished: {chapter?.name}</div>
           {#if next}
-            <button class="btn next-pill" onclick={finishAndNext}>Next: {next.name}<Icon name="chevron_right" size={18} /></button>
+            {#if missing}<div class="body-small missing"><Icon name="warning" size={16} />{missing} {missing === 1 ? "chapter" : "chapters"} missing before the next one</div>{/if}
+            <button class="btn next-pill" onclick={finishAndNext}><span class="btn-label">Next: {next.name}</span><Icon name="chevron_right" size={18} /></button>
           {:else}
             <div class="body-small finished">No more chapters</div>
           {/if}
@@ -449,6 +668,9 @@
       </article>
     {/if}
   </div>
+  {#if touchPull}
+    <PullHint side={touchPull.dir > 0 ? "bottom" : "top"} dir={touchPull.dir} px={touchPull.px} target={(touchPull.dir > 0 ? next : prev)?.name ?? null} bottomOffset={s.showBatteryAndTime ? 32 : 0} />
+  {/if}
 
   <!-- Battery — progress — time strip: always on (gated only by its preference), solid page color, reader font. -->
   {#if s.showBatteryAndTime && !loading && !error}
@@ -468,11 +690,13 @@
         <div class="body-small muted ellipsis">{novelTitle}</div>
       </div>
       {#if chapter}
-        <button class="icon-btn" title="Open in browser" onclick={() => chapter && openUrl(chapter.url)}><Icon name="public" /></button>
+        {#if isAndroid}<button class="icon-btn" title="Open in WebView" onclick={() => openWebView(chapter!.url)}><Icon name="public" /></button>
+        {:else}<button class="icon-btn" title="Open in browser" onclick={() => chapter && openUrl(chapter.url)}><Icon name="public" /></button>{/if}
       {/if}
 {#if !isMobile}
             <button class="icon-btn" title="Fullscreen (F11)" onclick={() => settings.set("fullscreen", !s.fullscreen)}><Icon name={s.fullscreen ? "fullscreen_exit" : "fullscreen"} /></button>
       {/if}
+      <button class="icon-btn" title={isMobile ? "Search in chapter" : "Search in chapter (Ctrl+F)"} onclick={openSearch}><Icon name="search" /></button>
       <button class="icon-btn" title="Settings (S)" onclick={() => (showSettings = true)}><Icon name="tune" /></button>
     </header>
 
@@ -509,8 +733,37 @@
     {/if}
   {/if}
 
-  {#if s.autoScroll && autoScrollPaused}
-    <div class="paused label-medium">Auto-scroll paused · Space to resume</div>
+  {#if searchOpen}
+    <div class="chrome top search">
+      <div class="search-row">
+        <button class="icon-btn" title="Close search (Esc)" onclick={closeSearch}><Icon name="arrow_back" /></button>
+        <input
+          bind:this={searchInput}
+          bind:value={searchQuery}
+          class="search-input"
+          type="search"
+          enterkeyhint="search"
+          placeholder="Search in chapter"
+          aria-label="Search in chapter"
+          onkeydown={onSearchKey}
+        />
+        {#if searchQuery.trim() && !showMinLengthHint}
+          <span class="label-medium muted count">{matches.length ? currentMatch + 1 : 0}/{matches.length}{matches.length >= MAX_SEARCH_MATCHES ? "+" : ""}</span>
+        {/if}
+        <button class="icon-btn" title="Previous match (Shift+Enter)" disabled={!matches.length} onclick={() => stepMatch(-1)}><Icon name="keyboard_arrow_up" /></button>
+        <button class="icon-btn" title="Next match (Enter)" disabled={!matches.length} onclick={() => stepMatch(1)}><Icon name="keyboard_arrow_down" /></button>
+        {#if searchQuery}
+          <button class="icon-btn" title="Clear" onclick={() => { searchQuery = ""; searchInput?.focus(); }}><Icon name="close" /></button>
+        {/if}
+      </div>
+      {#if showMinLengthHint}
+        <div class="label-small muted hint">Type at least {MIN_SEARCH_LENGTH} characters</div>
+      {/if}
+    </div>
+  {/if}
+
+  {#if s.autoScroll && autoScrollHeld && !(isAndroid && (loading || error || searchOpen || showChapterList || showSettings))}
+    <div class="paused label-medium" class:below-bar={isAndroid}>Auto-scroll paused · {isAndroid ? "Tap the page to resume" : "Space to resume"}</div>
   {/if}
 
   {#if showChapterList && chapter}
@@ -552,9 +805,46 @@
     font-size: 1.7em; /* CHAPTER_TITLE_SCALE: a multiple of the reader's own size */
     line-height: 1.25;
   }
+  article :global(mark.hit) {
+    background: color-mix(in srgb, #ffd54f 45%, transparent);
+    color: inherit;
+    border-radius: 2px;
+  }
+  article :global(mark.hit.active) {
+    background: #ffb300;
+    color: #000;
+  }
+  .chrome.top.search {
+    display: block;
+    height: auto;
+    min-height: calc(64px + var(--safe-top));
+    padding-bottom: 4px;
+  }
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 56px;
+    margin-top: 4px;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--on-surface);
+    font: inherit;
+    font-size: 16px; /* 16px+ keeps iOS from zooming in on focus */
+  }
+  .search-input::-webkit-search-cancel-button { display: none; }
+  .count { padding: 0 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hint { padding: 0 16px 6px 56px; }
   article :global(b.bionic) {
     font-weight: 700;
   }
+  .missing { display: flex; align-items: center; gap: 6px; color: var(--error); }
   .end {
     display: flex;
     flex-direction: column;
@@ -578,7 +868,7 @@
   .err .face { font-size: 40px; }
   .pull-hint {
     position: sticky;
-    top: calc(12px + env(safe-area-inset-top));
+    top: calc(12px + var(--safe-top));
     z-index: 5;
     width: max-content;
     margin: 0 auto -32px;
@@ -597,7 +887,7 @@
     z-index: 10;
     display: flex;
     justify-content: space-between;
-    padding: 6px 24px calc(8px + env(safe-area-inset-bottom));
+    padding: 6px 24px calc(8px + var(--safe-bottom));
     background: var(--page-bg); /* solid page color, never the translucent chrome */
     color: var(--page-fg);
     font-family: var(--reader-font);
@@ -626,8 +916,8 @@
     align-items: center;
     gap: 4px;
     /* the bar's background runs up behind the status bar; its content sits below it */
-    height: calc(64px + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 8px 0;
+    height: calc(64px + var(--safe-top));
+    padding: var(--safe-top) 8px 0;
     box-sizing: border-box;
     animation: from-top 200ms var(--ease);
   }
@@ -640,8 +930,8 @@
     display: flex;
     justify-content: space-evenly;
     /* content height 64px, plus the home indicator on iPhones */
-    height: calc(64px + env(safe-area-inset-bottom));
-    padding-bottom: env(safe-area-inset-bottom);
+    height: calc(64px + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
     box-sizing: border-box;
     align-items: center;
     animation: from-bottom 200ms var(--ease);
@@ -650,7 +940,7 @@
      little of it as possible. */
   .chrome.seek {
     top: 50%;
-    right: max(4px, env(safe-area-inset-right));
+    right: max(4px, var(--safe-right));
     transform: translateY(-50%);
     width: 30px;
     height: 60vh; /* ~60% of the height, not full length */
@@ -696,7 +986,7 @@
   .vslider:focus-visible .thumb { outline: 2px solid var(--primary); outline-offset: 2px; }
   .paused {
     position: absolute;
-    top: calc(16px + env(safe-area-inset-top));
+    top: calc(16px + var(--safe-top));
     left: 50%;
     transform: translateX(-50%);
     z-index: 15;
@@ -704,6 +994,13 @@
     border-radius: 16px;
     background: var(--inverse-surface);
     color: var(--inverse-on-surface);
+  }
+  /* Android: it shows while the bars are up, so it goes under the top one. */
+  .paused.below-bar {
+    top: calc(64px + 12px + var(--safe-top));
+    max-width: calc(100% - 32px);
+    white-space: nowrap;
+    pointer-events: none; /* a tap on it resumes too */
   }
   @keyframes from-top { from { transform: translateY(-100%); opacity: 0; } }
   @keyframes from-bottom { from { transform: translateY(100%); opacity: 0; } }

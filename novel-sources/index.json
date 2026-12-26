@@ -1,0 +1,66 @@
+[
+  {
+    "id": "royalroad",
+    "name": "Royal Road",
+    "lang": "en",
+    "version": "1.2.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/royalroad.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=royalroad.com"
+  },
+  {
+    "id": "webnovel",
+    "name": "Webnovel",
+    "lang": "en",
+    "version": "4.6.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/webnovel.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=webnovel.com"
+  },
+  {
+    "id": "novelfire",
+    "name": "NovelFire",
+    "lang": "en",
+    "version": "2.4.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/novelfire.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=novelfire.net"
+  },
+  {
+    "id": "novelarrow",
+    "name": "NovelPing",
+    "lang": "en",
+    "version": "2.0.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/novelarrow.js",
+    "iconUrl": "https://novelping.com/apple-touch-icon.png"
+  },
+  {
+    "id": "novelphoenix",
+    "name": "Novel Phoenix",
+    "lang": "en",
+    "version": "1.1.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/novelphoenix.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=novelphoenix.com"
+  },
+  {
+    "id": "azurechronicles",
+    "name": "Azure Chronicles",
+    "lang": "en",
+    "version": "1.0.2",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/azurechronicles.js",
+    "iconUrl": "https://azurechronicles.com/wp-content/uploads/2026/07/cropped-AZURECHRONICLES-LOGO-1-192x192.png"
+  },
+  {
+    "id": "wtrlab",
+    "name": "WTR-LAB",
+    "lang": "en",
+    "version": "1.0.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/wtrlab.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=wtr-lab.com"
+  },
+  {
+    "id": "wattpad",
+    "name": "Wattpad",
+    "lang": "en",
+    "version": "1.0.0",
+    "fileUrl": "https://raw.githubusercontent.com/ohimeee/Kizuna/main/novel-sources/wattpad.js",
+    "iconUrl": "https://www.google.com/s2/favicons?sz=64&domain=wattpad.com"
+  }
+]

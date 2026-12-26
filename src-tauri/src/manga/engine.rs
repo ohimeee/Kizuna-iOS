@@ -13,11 +13,11 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail, ensure};
 use sha2::{Digest, Sha256};
 
-pub const ENGINE_VERSION: u32 = 1;
-pub const ENGINE_SIZE: u64 = 129_012_432;
-const ENGINE_SHA256: &str = "06b489274ec79ed67c06766d1aaaef96fa47a63e379b1a5e92e711a247994207";
+pub const ENGINE_VERSION: u32 = 2;
+pub const ENGINE_SIZE: u64 = 129_020_112;
+const ENGINE_SHA256: &str = "69caf0f678a7a1e4539c8469d6bf66ecf03b8568cb1dfd64aa6f0494334e5795";
 const ENGINE_URL: &str =
-    "https://github.com/ohimeee/Kizuna-Desktop/releases/download/v0.2.0/kizuna-manga-engine-1.zip";
+    "https://github.com/ohimeee/Kizuna-Desktop/releases/download/v0.5.0/kizuna-manga-engine-2.zip";
 
 /// The installed engine's version, if any.
 pub fn installed_version(engine_dir: &Path) -> Option<u32> {
